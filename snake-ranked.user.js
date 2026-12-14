@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Snake Ranked
 // @namespace    snake-ranked
-// @version      2026.12.14.1255
+// @version      2026.12.14.1306
 // @description  Capture automatique des scores Google Snake (snake.fr) et classement elo entre amis.
 // @match        https://www.snake.fr/jeux/google-snake*
 // @match        https://snake.fr/jeux/google-snake*
@@ -113,6 +113,8 @@
     return doc.defaultView.getComputedStyle(o).visibility === 'hidden';
   }
   const readScore = doc => Math.min(500, Math.max(0, parseInt((doc.querySelector('[jsname="A0kWCf"]') || {}).textContent, 10) || 0));
+  // Score affiché tel quel : null s'il n'est pas (encore) un nombre, pour ne pas confondre « vide » et 0.
+  const readScoreRaw = doc => { const t = ((doc.querySelector('[jsname="A0kWCf"]') || {}).textContent || '').trim(); return /^\d+$/.test(t) ? +t : null; };
 
   // -------------------------------------------------------------- état --
   // { name, token } — le code secret n'est jamais stocké. Ancien format { name, pin } : on redemande la connexion.
@@ -233,7 +235,31 @@
     flush();
   }
 
-  // Machine à états, appelée toutes les 150 ms.
+  function startGame(doc) {
+    const s = readSettings(doc);
+    const problems = settingsProblems(s);
+    current = { id: uid(), tab: TAB, start: Date.now(), score: 0, settings: s,
+                ranked: !!me && !problems.length, name: me && me.name, token: me && me.token };
+    lastProblems = problems;
+    saveCurrent();
+    render();
+  }
+
+  // Surveillance instantanée de l'écran de fin et du score : quand on relance très vite (touche
+  // pressée juste après la mort), l'écran de fin ne reste affiché que ~40 ms, trop court pour la
+  // vérification périodique. Le navigateur nous prévient à chaque changement.
+  let watcher = null, watchedDoc = null;
+  function watch(doc) {
+    if (watchedDoc === doc) return;
+    if (watcher) watcher.disconnect();
+    watchedDoc = doc; watcher = null;
+    const targets = ['[jsname="XRjYde"]', '[jsname="A0kWCf"]'].map(q => doc.querySelector(q)).filter(Boolean);
+    if (!targets.length) return;
+    watcher = new MutationObserver(() => { try { tick(); } catch (e) {} });
+    for (const t of targets) watcher.observe(t, { attributes: true, attributeFilter: ['style', 'class'], childList: true, characterData: true, subtree: true });
+  }
+
+  // Machine à états : appelée à chaque changement du jeu, et toutes les 150 ms en secours.
   function tick() {
     let doc;
     try { doc = gameDoc(); } catch (e) { doc = null; }
@@ -246,6 +272,7 @@
       return;
     }
     missingSince = 0;
+    watch(doc);
     if (doc !== curDoc) {
       // Nouveau document de jeu (iframe rechargée/remplacée) : la partie précédente est terminée.
       if (current) { finishGame(true); render(); }
@@ -256,14 +283,16 @@
 
     if (playing && !current) {
       if (!sawIdle) return; // partie déjà commencée avant le script : on ne peut pas la suivre honnêtement
-      const s = readSettings(doc);
-      const problems = settingsProblems(s);
-      current = { id: uid(), tab: TAB, start: Date.now(), score: 0, settings: s,
-                  ranked: !!me && !problems.length, name: me && me.name, token: me && me.token };
-      lastProblems = problems;
-      saveCurrent();
-      render();
+      startGame(doc);
     } else if (playing && current) {
+      const raw = readScoreRaw(doc);
+      if (raw === 0 && current.score > 0) {
+        // Relance immédiate (touche pressée sur l'écran de fin) : l'écran de fin n'a pas été vu,
+        // mais le score est retombé à 0 => la partie précédente est finie, une nouvelle commence.
+        finishGame(false);
+        startGame(doc);
+        return;
+      }
       const sc = readScore(doc);
       if (sc > current.score) { current.score = sc; saveCurrent(); render(); }
       else if (Date.now() - lastSave > 1000) saveCurrent(); // battement : montre que l'onglet est vivant
