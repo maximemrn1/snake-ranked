@@ -245,6 +245,8 @@ code{overflow-wrap:anywhere}
 .imgbtn{border:1px solid var(--line);background:var(--soft);border-radius:10px;width:44px;height:42px;font-size:18px;cursor:pointer}
 .avbtn{padding:6px 10px;font-size:13px;margin-left:auto;margin-right:8px}
 .who .nmb{display:inline-flex;align-items:center}
+.adm{display:inline-flex;gap:4px;margin-left:8px}.adm button,.mdel{border:0;background:var(--soft);border-radius:8px;cursor:pointer;padding:3px 6px;font-size:13px}
+.mdel{margin-left:auto}.admbar{margin-top:10px}
 </style>
 </head>
 <body>
@@ -299,6 +301,12 @@ code{overflow-wrap:anywhere}
         <button class="btn" type="submit">Envoyer</button>
       </form>
       <p class="muted chatwho" id="chatwho" hidden></p>
+      <form id="pinf" class="loginf" hidden autocomplete="off">
+        <span class="muted">Changer mon code secret (tous tes appareils seront déconnectés) :</span>
+        <input id="pold" type="password" placeholder="Code actuel" autocomplete="current-password" aria-label="Code actuel">
+        <input id="pnew" type="password" placeholder="Nouveau code (4 caractères min.)" autocomplete="new-password" aria-label="Nouveau code">
+        <button class="btn" type="submit">Valider</button>
+      </form>
       <input type="file" id="imgfile" accept="image/png,image/jpeg,image/webp,image/gif" hidden>
       <input type="file" id="avfile" accept="image/png,image/jpeg,image/webp" hidden>
       <form id="loginf" class="loginf" autocomplete="on">
@@ -351,7 +359,7 @@ code{overflow-wrap:anywhere}
 
 <script>
 {
-const CFG = {"version":"2026.12.14.1640","supabaseUrl":"https://bdxqjoligrjxuetmuity.supabase.co","supabaseKey":"sb_publishable_jameVWU3eZniDF9UV5Ey9A_-fhZD4jO","leaderboardUrl":"https://maximemrn1.github.io/snake-ranked/","rules":{"mode":1,"size":1,"count":0,"speed":0}};
+const CFG = {"version":"2026.12.14.1745","supabaseUrl":"https://bdxqjoligrjxuetmuity.supabase.co","supabaseKey":"sb_publishable_jameVWU3eZniDF9UV5Ey9A_-fhZD4jO","leaderboardUrl":"https://maximemrn1.github.io/snake-ranked/","rules":{"mode":1,"size":1,"count":0,"speed":0}};
 const LINKS = {"userscript":"snake-ranked.user.js","bookmarklet":"javascript:(()=>{const s=document.createElement('script');s.src=\"https://maximemrn1.github.io/snake-ranked/snake-ranked.js\"+'?t='+Date.now();document.body.appendChild(s)})()"};
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -389,8 +397,9 @@ const playTxt = ms => { const m = Math.round((ms || 0) / 60000); return !ms ? '�
 const rankOf = i => 1 + board.filter(x => x.elo > board[i].elo).length;
 const normGame = g => ({
   name: String(g.name ?? '?'), score: int(g.score) ?? 0, delta: int(g.delta) ?? 0, elo: int(g.elo_after),
-  quit: g.quit === true || g.quit === 't' || g.quit === 'true', at: g.created_at || null, dur: int(g.duration_ms)
+  quit: g.quit === true || g.quit === 't' || g.quit === 'true', at: g.created_at || null, dur: int(g.duration_ms), id: int(g.id)
 });
+const isAdmin = () => !!(typeof me !== 'undefined' && me && me.admin);
 // Durée de partie lisible (« 1 min 05 ») : aide à repérer un score envoyé à la main.
 const durTxt = ms => ms == null || ms < 0 ? '' : ms < 60000 ? Math.round(ms / 1000) + ' s' : Math.floor(ms / 60000) + ' min ' + String(Math.round(ms % 60000 / 1000)).padStart(2, '0');
 
@@ -633,7 +642,7 @@ function renderHistory(){
     chartRO.observe(box);
   }
   const recent = h.slice(-10).reverse();
-  $('dgames').innerHTML = `<h3>Dernières parties</h3><ul class="dgames">${recent.map(g => `<li><span>${plural(g.score, 'pomme')}${g.quit ? '<span class="q">quittée</span>' : ''} · <b class="${cls(g.delta)}">${sign(g.delta)}</b>${g.elo !== null ? ' → ' + g.elo : ''}</span>${timeTag(g.at)}</li>`).join('')}</ul>`;
+  $('dgames').innerHTML = `<h3>Dernières parties</h3><ul class="dgames">${recent.map(g => `<li><span>${plural(g.score, 'pomme')}${g.quit ? '<span class="q">quittée</span>' : ''} · <b class="${cls(g.delta)}">${sign(g.delta)}</b>${g.elo !== null ? ' → ' + g.elo : ''}</span>${timeTag(g.at)}${isAdmin() && g.id ? `<span class="adm"><button type="button" data-edit="${g.id}" data-s="${g.score}" title="Modifier le score">✏️</button><button type="button" data-delg="${g.id}" title="Supprimer la partie">🗑</button></span>` : ''}</li>`).join('')}</ul>${isAdmin() ? '<div class="admbar"><button type="button" class="btn ghost" id="admadj">Ajuster l’elo de ce joueur…</button></div>' : ''}`;
 }
 
 function niceStep(x){
@@ -726,7 +735,7 @@ function fmtBody(t){
 const mentionsMe = t => !!me && [...String(t).matchAll(MENTION)].some(x => x[1].toLowerCase() === me.name.toLowerCase());
 function renderMsgs(){
   const el = $('msgs'); const atBottom = el.scrollHeight - el.scrollTop - el.clientHeight < 40;
-  el.innerHTML = msgs.length ? msgs.map(m => `<li class="${mentionsMe(m.body) ? 'tome' : ''}">${avatarOf(m.name)}<div class="mb"><div class="mh"><b>${esc(m.name)}</b><span>${esc(ago(m.created_at))}</span></div>${fmtBody(m.body)}${m.image && SAFE_IMG.test(m.image) ? `<img class="mimg" src="${m.image}" alt="Image envoyée par ${esc(m.name)}" loading="lazy">` : ''}</div></li>`).join('')
+  el.innerHTML = msgs.length ? msgs.map(m => `<li class="${mentionsMe(m.body) ? 'tome' : ''}">${avatarOf(m.name)}<div class="mb"><div class="mh"><b>${esc(m.name)}</b><span>${esc(ago(m.created_at))}</span>${isAdmin() ? `<button type="button" class="mdel" data-delm="${m.id}" title="Supprimer ce message">🗑</button>` : ''}</div>${fmtBody(m.body)}${m.image && SAFE_IMG.test(m.image) ? `<img class="mimg" src="${m.image}" alt="Image envoyée par ${esc(m.name)}" loading="lazy">` : ''}</div></li>`).join('')
     : `<li class="empty">${msgsLoaded ? 'Aucun message pour l’instant.' : 'Chargement…'}</li>`;
   if (atBottom || !msgsLoaded) el.scrollTop = el.scrollHeight;
   updateUnread();
@@ -745,14 +754,26 @@ async function loadMsgs(){
 }
 function renderChatUser(){
   $('chatf').hidden = !me; $('loginf').hidden = !!me; $('chatwho').hidden = !me; $('avbtn').hidden = !me;
-  if (me) $('chatwho').innerHTML = `Connecté en tant que <b>${esc(me.name)}</b> · <button type="button" id="logout">changer</button>`;
+  if (me) $('chatwho').innerHTML = `Connecté en tant que <b>${esc(me.name)}</b> · <button type="button" id="pinbtn">changer mon code</button> · <button type="button" id="logout">changer de compte</button>`;
+  if (!me) $('pinf').hidden = true;
+  const pb = $('pinbtn'); if (pb) pb.onclick = () => { $('pinf').hidden = !$('pinf').hidden; if (!$('pinf').hidden) $('pold').focus(); };
   const lo = $('logout'); if (lo) lo.onclick = () => { me = null; localStorage.removeItem(ME_KEY); renderChatUser(); renderMsgs(); };
 }
+$('pinf').addEventListener('submit', async e => {
+  e.preventDefault(); if (!me) return;
+  if ($('pnew').value.length < 4) return toast('Le nouveau code doit faire au moins 4 caractères');
+  try {
+    const r = await rpc('change_pin', {p_name: me.name, p_old: $('pold').value, p_new: $('pnew').value});
+    me = {name: r.name, token: r.token, admin: !!r.is_admin}; localStorage.setItem(ME_KEY, JSON.stringify(me));
+    $('pold').value = $('pnew').value = ''; $('pinf').hidden = true;
+    toast('Code changé. Reconnecte-toi avec le nouveau code dans le panneau vert sur snake.fr.');
+  } catch (err) { toast(err.message); }
+});
 $('loginf').addEventListener('submit', async e => {
   e.preventDefault();
   try {
     const r = await rpc('login', {p_name: $('lname').value.trim(), p_pin: $('lpin').value});
-    me = {name: r.name, token: r.token}; localStorage.setItem(ME_KEY, JSON.stringify(me));
+    me = {name: r.name, token: r.token, admin: !!r.is_admin}; localStorage.setItem(ME_KEY, JSON.stringify(me));
     $('lpin').value = ''; renderChatUser(); renderMsgs(); toast(r.created ? 'Compte créé : bienvenue ' + r.name + ' !' : 'Connecté : ' + r.name);
   } catch (err) { toast(err.message); }
 });
@@ -820,6 +841,36 @@ $('avfile').onchange = async () => {
 };
 // Clic sur une image du chat : l'ouvrir en grand dans un nouvel onglet.
 $('msgs').addEventListener('click', e => { const i = e.target.closest('.mimg'); if (i) { const w = window.open(); if (w) { w.document.title = 'Image'; const im = w.document.createElement('img'); im.src = i.src; im.style.maxWidth = '100%'; w.document.body.appendChild(im); } } });
+
+/* ---------- administration (vérifiée côté serveur) ---------- */
+async function admin(fn, args, done){
+  try { await rpc(fn, Object.assign({p_token: me.token}, args)); toast(done); await refresh(); if (selected) loadHistory(); }
+  catch (err) { toast(err.message); }
+}
+$('msgs').addEventListener('click', async e => {
+  const b = e.target.closest('[data-delm]'); if (!b || !isAdmin()) return;
+  if (!confirm('Supprimer ce message pour tout le monde ?')) return;
+  try { await rpc('admin_delete_message', {p_token: me.token, p_id: +b.dataset.delm}); msgs = msgs.filter(m => m.id !== +b.dataset.delm); renderMsgs(); toast('Message supprimé'); }
+  catch (err) { toast(err.message); }
+});
+$('detail').addEventListener('click', e => {
+  if (!isAdmin()) return;
+  const ed = e.target.closest('[data-edit]'), del = e.target.closest('[data-delg]'), adj = e.target.closest('#admadj');
+  if (ed) {
+    const v = prompt('Nouveau score (pommes) pour cette partie :', ed.dataset.s); if (v === null) return;
+    const n = parseInt(v, 10); if (!(n >= 0 && n <= 500)) return toast('Score invalide');
+    admin('admin_set_game_score', {p_game_id: +ed.dataset.edit, p_score: n}, 'Score modifié, elo recalculé');
+  } else if (del) {
+    if (confirm('Supprimer cette partie ? L’elo de tout le monde sera recalculé.')) admin('admin_delete_game', {p_game_id: +del.dataset.delg}, 'Partie supprimée');
+  } else if (adj) {
+    const v = prompt('Correction d’elo pour ' + selected + ' (ex. 50 ou -30) :'); if (v === null) return;
+    const n = parseInt(v, 10); if (!n) return toast('Correction invalide');
+    admin('admin_adjust_elo', {p_name: selected, p_delta: n}, 'Elo ajusté');
+  }
+});
+// Au chargement : session encore valide ? rôle admin ?
+if (me) rpc('whoami', {p_token: me.token}).then(r => { me.admin = !!r.is_admin; localStorage.setItem(ME_KEY, JSON.stringify(me)); renderMsgs(); if (selected) loadHistory(); })
+  .catch(err => { if (/Session/.test(err.message)) { me = null; localStorage.removeItem(ME_KEY); renderChatUser(); } });
 
 /* ---------- sections repliables ---------- */
 document.querySelectorAll('section.fold').forEach(sec => {
