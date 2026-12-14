@@ -204,6 +204,36 @@ code{overflow-wrap:anywhere}
 .tw{container:tw/inline-size}
 @container tw (max-width:600px){.hide-s{display:none}}
 @container tw (max-width:400px){.hide-xs{display:none}}
+.record .rec{display:flex;align-items:center;gap:14px}
+.rec .apple{flex:none;width:58px;height:58px;border-radius:50%;display:grid;place-items:center;background:var(--red);color:#fff;font:800 24px Rubik,sans-serif;box-shadow:inset 0 -6px 0 rgba(0,0,0,.15)}
+.rec .who{font:700 20px/1.2 Rubik,sans-serif}.rec .sub{color:var(--mute);font-size:14px}
+.recb{color:var(--red);font-size:13px;margin-left:4px}
+
+.msgs{list-style:none;margin:0 0 10px;padding:0;max-height:340px;overflow:auto;display:grid;gap:6px}
+.msgs li{padding:7px 10px;border-radius:10px;background:var(--soft);overflow-wrap:anywhere}
+.msgs li.tome{outline:2px solid var(--blue)}
+.msgs .mh{display:flex;gap:8px;align-items:baseline;font-size:13px;color:var(--mute)}.msgs .mh b{color:var(--ink);font-size:14px}
+.mention{color:var(--blue);font-weight:700}
+.chatf,.loginf{display:flex;flex-wrap:wrap;gap:8px;align-items:center;position:relative}
+.chatf input,.loginf input{flex:1 1 160px;font-size:16px;padding:9px 11px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+.ment{position:absolute;bottom:100%;left:0;display:flex;flex-wrap:wrap;gap:6px;padding:6px;background:var(--card);border:1px solid var(--line);border-radius:10px;margin-bottom:4px}
+.ment button{font:600 14px Roboto,sans-serif;padding:6px 10px;border-radius:8px;border:0;background:var(--soft);color:var(--ink);cursor:pointer}
+.chatwho button{background:none;border:0;color:inherit;text-decoration:underline;cursor:pointer;font:inherit}
+.shot{margin:10px 0}.shot img{display:block;max-width:100%;border-radius:10px;border:1px solid var(--line)}.shot figcaption{font-size:13px;color:var(--mute);margin-top:4px}
+.fold-body{position:relative;max-height:230px;overflow:hidden}
+.fold-body::after{content:"";position:absolute;left:0;right:0;bottom:0;height:70px;background:linear-gradient(transparent,var(--card));pointer-events:none}
+.fold.open .fold-body{max-height:none;overflow:visible}.fold.open .fold-body::after{display:none}
+.foldbtn{margin-top:10px;width:100%}
+#chat{position:fixed;right:16px;bottom:76px;z-index:50;width:min(380px,calc(100vw - 32px));max-height:min(560px,calc(100vh - 110px));display:flex;flex-direction:column;box-shadow:0 14px 40px rgba(0,0,0,.35)}
+#chat[hidden]{display:none}
+#chat .msgs{flex:1 1 auto;max-height:none;min-height:120px}
+.chathead{display:flex;align-items:center;justify-content:space-between}.chathead h2{margin:0}
+.chatx{border:0;background:var(--soft);color:var(--ink);width:36px;height:36px;border-radius:50%;cursor:pointer;font-size:16px}
+.chatbtn{position:fixed;right:16px;bottom:16px;z-index:51;border:0;border-radius:999px;padding:12px 18px;font:700 16px Roboto,sans-serif;background:var(--blue);color:#fff;cursor:pointer;box-shadow:0 8px 24px rgba(0,0,0,.3)}
+.chatbtn:focus-visible,.chatx:focus-visible{outline:3px solid var(--lime);outline-offset:2px}
+.unread{display:inline-grid;place-items:center;min-width:22px;height:22px;padding:0 6px;margin-left:4px;border-radius:999px;background:var(--red);font-size:13px}
+.unread[hidden]{display:none}
+@media (max-width:600px){#chat{right:8px;left:8px;width:auto;bottom:70px;max-height:calc(100vh - 90px)}}
 </style>
 </head>
 <body>
@@ -241,22 +271,46 @@ code{overflow-wrap:anywhere}
         </table>
       </div>
     </section>
+    <section id="chat" aria-labelledby="h-chat" hidden>
+      <div class="chathead"><h2 id="h-chat">Discussion</h2><button type="button" class="chatx" id="chatclose" aria-label="Fermer la discussion">✕</button></div>
+      <ul class="msgs" id="msgs" aria-live="polite"><li class="empty">Chargement…</li></ul>
+      <form id="chatf" class="chatf" hidden autocomplete="off">
+        <div class="ment" id="ment" hidden></div>
+        <input id="chatin" maxlength="500" placeholder="Écris un message… (@ pour mentionner un joueur)" aria-label="Message">
+        <button class="btn" type="submit">Envoyer</button>
+      </form>
+      <p class="muted chatwho" id="chatwho" hidden></p>
+      <form id="loginf" class="loginf" autocomplete="on">
+        <span class="muted">Connecte-toi pour écrire (même pseudo et code que dans le jeu) :</span>
+        <input id="lname" placeholder="Pseudo" maxlength="20" autocomplete="username" aria-label="Pseudo">
+        <input id="lpin" type="password" placeholder="Code secret" autocomplete="current-password" aria-label="Code secret">
+        <button class="btn" type="submit">Se connecter</button>
+      </form>
+    </section>
     <div class="side">
-      <section aria-labelledby="h-feed">
+      <section class="record" aria-labelledby="h-rec">
+        <h2 id="h-rec">Record de pommes</h2>
+        <div id="rec" class="rec"><span class="muted">Chargement…</span></div>
+      </section>
+      <section class="fold" aria-labelledby="h-feed">
         <h2 id="h-feed">Dernières parties</h2>
         <ul class="feed" id="feed"><li class="empty">Chargement…</li></ul>
         <button type="button" class="btn ghost more" id="feedmore" aria-controls="feed" hidden></button>
       </section>
-      <section aria-labelledby="h-rules">
+      <section class="fold" aria-labelledby="h-rules">
         <h2 id="h-rules">Barème</h2>
         <ol class="rules" id="rules" aria-label="Points d’elo selon le nombre de pommes"></ol>
         <div class="axis" id="axis" aria-hidden="true"></div>
         <p class="muted">Tout le monde démarre à 1000 : on descend en dessous si on est nul, on monte au-dessus si on est fort. Au-delà de 38 pommes : +10 par pomme (39 → +100, 40 → +110…). Quitter ou recharger la page en pleine partie compte quand même.</p>
       </section>
-      <section id="join" aria-labelledby="h-join">
+      <section id="join" class="fold" aria-labelledby="h-join">
         <h2 id="h-join">Comment jouer</h2>
         <ol class="steps">
-          <li><b>Sur ordinateur :</b> installe l’extension <a href="https://www.tampermonkey.net/" target="_blank" rel="noopener">Tampermonkey</a>, puis<br><a class="btn" id="us" href="#">Installer le script</a></li>
+          <li><b>Sur ordinateur :</b> installe l’extension <a href="https://www.tampermonkey.net/" target="_blank" rel="noopener">Tampermonkey</a> (onglet de ton navigateur, bouton vert <b>Aller au magasin</b>, puis « Ajouter à Chrome »).
+            <figure class="shot"><img src="img/tm-download.jpg" alt="Site tampermonkey.net : bouton Aller au magasin entouré" loading="lazy"><figcaption>Sur tampermonkey.net : « Aller au magasin ». Attention, le gros bandeau « Télécharger ici » au-dessus est une publicité.</figcaption></figure>
+            <b>Important (Chrome / Edge) :</b> va dans <code>chrome://extensions</code>, clique sur <b>Détails</b> sous Tampermonkey et active <b>Autoriser les scripts utilisateur</b> (sur certaines versions : le <b>Mode développeur</b> en haut à droite). Sans ça, le script ne se lance pas.
+            <figure class="shot"><img src="img/tm-allow.png" alt="Schéma : page Détails de Tampermonkey avec l’option Autoriser les scripts utilisateur activée" loading="lazy"><figcaption>Schéma : l’option à activer dans « Gérer l’extension ».</figcaption></figure>
+            Puis <a class="btn" id="us" href="#">Installer le script</a> et confirme avec « Installer » dans Tampermonkey.</li>
           <li><b>Sans extension ou sur téléphone :</b> utilise le favori.
             <div class="btnrow"><a class="bm" id="bm" href="#" title="Glisse-moi dans ta barre de favoris">Snake Ranked</a><button type="button" class="btn ghost" id="bmcopy">Copier le lien du favori</button></div>
             <textarea id="bmtext" class="bmtext" readonly rows="3" aria-label="Lien du favori à copier" hidden></textarea>
@@ -266,19 +320,22 @@ code{overflow-wrap:anywhere}
             </details>
           </li>
           <li>Ouvre <a href="https://www.snake.fr/jeux/google-snake" target="_blank" rel="noopener">snake.fr/jeux/google-snake</a> et connecte-toi dans le panneau vert (pseudo + code secret).</li>
-          <li>Dans les réglages ⚙️ du jeu, choisis <b>Murs</b> + <b>Petit terrain</b>, 1 pomme, vitesse normale. Joue : chaque partie est enregistrée automatiquement.</li>
+          <li>Dans les réglages ⚙️ du jeu, choisis <b>Murs</b> + <b>Petit terrain</b>, 1 pomme, vitesse normale. Joue : chaque partie est enregistrée automatiquement. Les réglages reviennent à zéro à chaque rechargement de la page.
+            <figure class="shot"><img src="img/snake-settings.png" alt="Réglages de Google Snake : Murs et Petit terrain entourés" loading="lazy"><figcaption>Ouvre ⚙️, clique sur les murs (2ᵉ ligne) et le petit carré (5ᵉ ligne). Les autres lignes restent sur le 1ᵉʳ choix.</figcaption></figure>
+            <figure class="shot"><img src="img/panel-ok.png" alt="Panneau vert affichant Réglages OK" loading="lazy"><figcaption>Quand c’est bon, le panneau vert affiche « Réglages OK ».</figcaption></figure></li>
           <li>Pour t’entraîner sans risquer ton elo, clique sur <b>Entraînement</b> dans le panneau vert : tous les réglages sont permis, et ton temps de jeu est quand même compté. Reviens sur <b>Classé</b> pour les vraies parties.</li>
         </ol>
       </section>
     </div>
   </div>
 </main>
+<button type="button" id="chatbtn" class="chatbtn" aria-controls="chat" aria-expanded="false">💬 Discussion <span id="unread" class="unread" hidden></span></button>
 <div id="toast" role="status" aria-live="polite"></div>
 <noscript><p style="text-align:center">Active JavaScript pour voir le classement.</p></noscript>
 
 <script>
 {
-const CFG = {"version":"2026.12.14.1352","supabaseUrl":"https://bdxqjoligrjxuetmuity.supabase.co","supabaseKey":"sb_publishable_jameVWU3eZniDF9UV5Ey9A_-fhZD4jO","leaderboardUrl":"https://maximemrn1.github.io/snake-ranked/","rules":{"mode":1,"size":1,"count":0,"speed":0}};
+const CFG = {"version":"2026.12.14.1624","supabaseUrl":"https://bdxqjoligrjxuetmuity.supabase.co","supabaseKey":"sb_publishable_jameVWU3eZniDF9UV5Ey9A_-fhZD4jO","leaderboardUrl":"https://maximemrn1.github.io/snake-ranked/","rules":{"mode":1,"size":1,"count":0,"speed":0}};
 const LINKS = {"userscript":"snake-ranked.user.js","bookmarklet":"javascript:(()=>{const s=document.createElement('script');s.src=\"https://maximemrn1.github.io/snake-ranked/snake-ranked.js\"+'?t='+Date.now();document.body.appendChild(s)})()"};
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -318,7 +375,7 @@ async function rpc(fn, args){
   const headers = {'Content-Type': 'application/json', apikey: key};
   if (/^eyJ/.test(key)) headers.Authorization = 'Bearer ' + key;
   const r = await fetch(String(CFG.supabaseUrl || '').replace(/\/+$/, '') + '/rest/v1/rpc/' + fn, {method: 'POST', headers, body: JSON.stringify(args || {})});
-  if (!r.ok) throw new Error('HTTP ' + r.status);
+  if (!r.ok) { const b = await r.json().catch(() => null); throw new Error((b && b.message) || ('Erreur ' + r.status)); }
   return r.json();
 }
 
@@ -419,7 +476,7 @@ function renderTable(){
     const sel = selected && same(selected, r.name);
     return `<tr class="row${sel ? ' sel' : ''}" data-n="${esc(r.name)}">
       <td class="rk">${rankOf(i) <= 3 ? `<b class="r${rankOf(i)}">${rankOf(i)}</b>` : rankOf(i)}</td>
-      <td class="who"><button type="button" class="nmb" data-n="${esc(r.name)}" aria-pressed="${sel ? 'true' : 'false'}" title="Voir l’historique de ${esc(r.name)}">${esc(r.name)}</button></td>
+      <td class="who"><button type="button" class="nmb" data-n="${esc(r.name)}" aria-pressed="${sel ? 'true' : 'false'}" title="Voir l’historique de ${esc(r.name)}">${esc(r.name)}</button>${recBest && r.games && r.best === recBest ? '<span class="recb" title="Record de pommes">🍎</span>' : ''}</td>
       <td class="n elo">${r.elo}</td>
       <td class="n ${cls(r.d24)}">${r.d24 ? sign(r.d24) : '·'}</td>
       <td class="n hide-xs">${r.games}</td>
@@ -445,7 +502,18 @@ function renderFeed(){
     <span class="pill ${cls(g.delta)}" title="${g.elo !== null ? 'elo après : ' + g.elo : ''}">${sign(g.delta)}</span>${timeTag(g.at)}</li>`).join('');
 }
 
+// Record de pommes en une seule partie (parties classées).
+let recBest = 0;
+function renderRecord(){
+  const withGames = board.filter(r => r.games > 0);
+  recBest = withGames.reduce((m, r) => Math.max(m, r.best), 0);
+  const who = withGames.filter(r => r.best === recBest).map(r => r.name);
+  $('rec').innerHTML = recBest
+    ? `<span class="apple">${recBest}</span><span><span class="who">${who.map(esc).join(', ')}</span><br><span class="sub">${recBest} pommes en une seule partie${who.length > 1 ? ' (ex æquo)' : ''}</span></span>`
+    : '<span class="muted">Pas encore de record : à toi de jouer !</span>';
+}
 function renderAll(){
+  renderRecord();
   keepFocus($('podium'), renderPodium);
   keepFocus($('tb'), renderTable);
   keepFocus($('feed'), renderFeed);
@@ -611,8 +679,100 @@ async function refresh(){
     setLive(false);
   } finally { busy = false; }
 }
-refresh();
+/* ---------- discussion ---------- */
+var lastRead = +(localStorage.getItem('snakeRankedPage.read') || 0);
+function updateUnread(){
+  if (!$('chat').hidden && msgs.length) { lastRead = msgs[msgs.length - 1].id; localStorage.setItem('snakeRankedPage.read', String(lastRead)); }
+  const n = msgs.filter(m => m.id > lastRead && (!me || m.name.toLowerCase() !== me.name.toLowerCase())).length;
+  $('unread').hidden = !n; $('unread').textContent = n > 99 ? '99+' : String(n);
+}
+function setChat(open){
+  $('chat').hidden = !open; $('chatbtn').setAttribute('aria-expanded', String(open));
+  if (open) { $('msgs').scrollTop = $('msgs').scrollHeight; (me ? $('chatin') : $('lname')).focus(); }
+  updateUnread();
+}
+const ME_KEY = 'snakeRankedPage.me';
+let me = null; try { me = JSON.parse(localStorage.getItem(ME_KEY) || 'null'); } catch (e) {}
+let msgs = [], lastMsg = 0, msgBusy = false, msgsLoaded = false;
+const MENTION = /@([A-Za-z0-9À-ÖØ-öø-ÿ_.-]{2,20})/g;
+const isPlayer = n => board.some(p => p.name.toLowerCase() === n.toLowerCase());
+function fmtBody(t){
+  return esc(t).replace(MENTION, (m, n) => isPlayer(n) ? `<span class="mention">@${n}</span>` : m);
+}
+const mentionsMe = t => !!me && [...String(t).matchAll(MENTION)].some(x => x[1].toLowerCase() === me.name.toLowerCase());
+function renderMsgs(){
+  const el = $('msgs'); const atBottom = el.scrollHeight - el.scrollTop - el.clientHeight < 40;
+  el.innerHTML = msgs.length ? msgs.map(m => `<li class="${mentionsMe(m.body) ? 'tome' : ''}"><div class="mh"><b>${esc(m.name)}</b><span>${esc(ago(m.created_at))}</span></div>${fmtBody(m.body)}</li>`).join('')
+    : `<li class="empty">${msgsLoaded ? 'Aucun message pour l’instant.' : 'Chargement…'}</li>`;
+  if (atBottom || !msgsLoaded) el.scrollTop = el.scrollHeight;
+  updateUnread();
+}
+async function loadMsgs(){
+  if (msgBusy) return; msgBusy = true;
+  try {
+    const got = list(await rpc('get_messages', {p_after_id: lastMsg, p_limit: 100}), m => ({id: +m.id, name: String(m.name ?? '?'), body: String(m.body ?? ''), created_at: m.created_at}));
+    if (got.length) {
+      if (msgsLoaded) { const ping = got.find(m => mentionsMe(m.body) && (!me || m.name.toLowerCase() !== me.name.toLowerCase())); if (ping) toast(ping.name + ' t’a mentionné dans la discussion'); }
+      msgs = msgs.concat(got).slice(-200); lastMsg = got[got.length - 1].id;
+    }
+    msgsLoaded = true; renderMsgs();
+  } catch (e) { if (!msgsLoaded) $('msgs').innerHTML = '<li class="empty">Discussion indisponible.</li>'; }
+  finally { msgBusy = false; }
+}
+function renderChatUser(){
+  $('chatf').hidden = !me; $('loginf').hidden = !!me; $('chatwho').hidden = !me;
+  if (me) $('chatwho').innerHTML = `Connecté en tant que <b>${esc(me.name)}</b> · <button type="button" id="logout">changer</button>`;
+  const lo = $('logout'); if (lo) lo.onclick = () => { me = null; localStorage.removeItem(ME_KEY); renderChatUser(); renderMsgs(); };
+}
+$('loginf').addEventListener('submit', async e => {
+  e.preventDefault();
+  try {
+    const r = await rpc('login', {p_name: $('lname').value.trim(), p_pin: $('lpin').value});
+    me = {name: r.name, token: r.token}; localStorage.setItem(ME_KEY, JSON.stringify(me));
+    $('lpin').value = ''; renderChatUser(); renderMsgs(); toast(r.created ? 'Compte créé : bienvenue ' + r.name + ' !' : 'Connecté : ' + r.name);
+  } catch (err) { toast(err.message); }
+});
+$('chatf').addEventListener('submit', async e => {
+  e.preventDefault();
+  const t = $('chatin').value.trim(); if (!t || !me) return;
+  try { await rpc('post_message', {p_token: me.token, p_body: t}); $('chatin').value = ''; $('ment').hidden = true; await loadMsgs(); $('msgs').scrollTop = $('msgs').scrollHeight; }
+  catch (err) { toast(err.message); if (/Session/.test(err.message)) { me = null; localStorage.removeItem(ME_KEY); renderChatUser(); } }
+});
+// Autocomplétion des mentions : « @al » propose les joueurs qui commencent par « al ».
+$('chatin').addEventListener('input', () => {
+  const v = $('chatin').value, m = v.slice(0, $('chatin').selectionStart).match(/@([^\s@]{0,20})$/);
+  const box = $('ment');
+  const opts = m ? board.map(p => p.name).filter(n => !/\s/.test(n) && n.toLowerCase().startsWith(m[1].toLowerCase())).slice(0, 6) : [];
+  box.hidden = !opts.length;
+  box.innerHTML = opts.map(n => `<button type="button" data-n="${esc(n)}">@${esc(n)}</button>`).join('');
+  box.querySelectorAll('button').forEach(b => b.onclick = () => {
+    const pos = $('chatin').selectionStart, before = v.slice(0, pos).replace(/@[^\s@]*$/, '@' + b.dataset.n + ' ');
+    $('chatin').value = before + v.slice(pos); box.hidden = true; $('chatin').focus();
+  });
+});
+renderChatUser();
+
+/* ---------- sections repliables ---------- */
+document.querySelectorAll('section.fold').forEach(sec => {
+  const h = sec.querySelector('h2'); const body = document.createElement('div'); body.className = 'fold-body';
+  while (h.nextSibling) body.appendChild(h.nextSibling);
+  const btn = document.createElement('button'); btn.type = 'button'; btn.className = 'btn ghost foldbtn';
+  const set = open => { sec.classList.toggle('open', open); btn.textContent = open ? 'Afficher moins' : 'Afficher plus'; btn.setAttribute('aria-expanded', String(open)); };
+  btn.onclick = () => { const o = !sec.classList.contains('open'); set(o); if (!o) sec.scrollIntoView({block: 'nearest'}); };
+  sec.append(body, btn); set(false);
+});
+// Le lien « Comment jouer ? » ouvre la section.
+document.querySelectorAll('a[href="#join"]').forEach(a => a.addEventListener('click', () => { const j = $('join'); if (!j.classList.contains('open')) j.querySelector('.foldbtn').click(); }));
+
+/* ---------- chat flottant ---------- */
+$('chatbtn').onclick = () => setChat($('chat').hidden);
+$('chatclose').onclick = () => { setChat(false); $('chatbtn').focus(); };
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('chat').hidden) { setChat(false); $('chatbtn').focus(); } });
+updateUnread();
+
+refresh().then(loadMsgs);
 setInterval(() => { if (!document.hidden) refresh(); }, 30000);
+setInterval(() => { if (!document.hidden) loadMsgs(); }, 8000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
 }
 </script>
