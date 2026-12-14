@@ -1,0 +1,612 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Snake Ranked — classement</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='19' r='12' fill='%23e7471d'/%3E%3Cpath d='M16 8q3-6 9-5' stroke='%234a752c' stroke-width='3' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;700;800&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --g1:#4a752c;--g2:#578a34;--lime:#a7d948;--red:#e7471d;--blue:#4e7cf6;
+  --bg:#f2f7ea;--card:#fff;--ink:#16280d;--mute:#55684a;--line:#dbe7cf;--soft:#eef5e5;--sel:#dff0c9;
+  --up:#2e7d1f;--down:#c2361a;--bar:#6fa23a;--pt:#4a752c;--snake:#4e7cf6;--focus:#2f5fd0;
+  --head:#4a752c;--shadow:0 1px 2px rgba(30,60,10,.06),0 6px 18px rgba(30,60,10,.07);
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme=light]){
+    --bg:#0e1a08;--card:#172a0e;--ink:#e9f3df;--mute:#a1b892;--line:#2a441d;--soft:#1e3514;--sel:#2a4b1c;
+    --up:#a7d948;--down:#ff8a6b;--bar:#a7d948;--pt:#a7d948;--snake:#7a9dff;--focus:#a7d948;
+    --head:#2b4818;--shadow:none;color-scheme:dark;
+  }
+}
+:root[data-theme=dark]{
+  --bg:#0e1a08;--card:#172a0e;--ink:#e9f3df;--mute:#a1b892;--line:#2a441d;--soft:#1e3514;--sel:#2a4b1c;
+  --up:#a7d948;--down:#ff8a6b;--bar:#a7d948;--pt:#a7d948;--snake:#7a9dff;--focus:#a7d948;
+  --head:#2b4818;--shadow:none;color-scheme:dark;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Roboto,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:hidden}
+a{color:inherit}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px;border-radius:4px}
+header :focus-visible{outline-color:#fff}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.wrap{max-width:1180px;margin:0 auto;padding:0 20px}
+
+/* ---------- en-tête ---------- */
+header{background-color:var(--head);color:#fff;
+  background-image:linear-gradient(45deg,rgba(255,255,255,.05) 25%,transparent 25%,transparent 75%,rgba(255,255,255,.05) 75%),linear-gradient(45deg,rgba(255,255,255,.05) 25%,transparent 25%,transparent 75%,rgba(255,255,255,.05) 75%);
+  background-size:64px 64px;background-position:0 0,32px 32px}
+header .wrap{padding-top:28px;padding-bottom:22px;display:grid;gap:24px}
+.top{display:flex;align-items:flex-end;justify-content:space-between;gap:12px 20px;flex-wrap:wrap}
+h1{font:800 clamp(34px,6vw,52px)/1.05 Rubik,sans-serif;margin:0 0 10px;letter-spacing:-.01em}
+.tag{display:flex;gap:6px;flex-wrap:wrap;margin:0;padding:0;list-style:none}
+.tag li{background:rgba(0,0,0,.22);border-radius:999px;padding:3px 11px;font-size:13px;font-weight:500}
+.live{display:flex;align-items:center;gap:8px;font-size:13px;color:#dcefc9}
+.live .dot{width:9px;height:9px;border-radius:50%;background:#cfe7b4;flex:none}
+.live.ok .dot{background:var(--lime);box-shadow:0 0 0 0 rgba(167,217,72,.7);animation:pulse 2.4s infinite}
+.live.err .dot{background:#ff8a6b}
+.howlink{color:#fff;font-weight:500;font-size:13px}
+@keyframes pulse{70%{box-shadow:0 0 0 8px rgba(167,217,72,0)}100%{box-shadow:0 0 0 0 rgba(167,217,72,0)}}
+
+.podium{display:flex;justify-content:center;align-items:flex-end;gap:14px;min-height:20px}
+.pod{flex:1 1 0;min-width:0;max-width:300px;display:block;background:rgba(0,0,0,.2);border-radius:16px;padding:16px 12px;text-align:center;cursor:pointer;border:0;color:inherit;font:inherit;transition:transform .15s,background-color .15s}
+.pod:hover{background:rgba(0,0,0,.28);transform:translateY(-2px)}
+.pod>span{display:block}
+.pod .pos{font:800 15px Rubik,sans-serif;color:var(--lime)}
+.pod .nm{font:700 clamp(16px,2.6vw,24px)/1.25 Rubik,sans-serif;margin:6px 0 2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pod .el{font:800 clamp(28px,5vw,44px)/1 Rubik,sans-serif}
+.pod .el small{font-size:.38em;font-weight:500;margin-left:3px;opacity:.8}
+.pod .sub{font-size:13px;color:#dcefc9;margin-top:6px}
+.pod.p1{background:var(--lime);color:#1f3d12;padding-top:28px;padding-bottom:24px}
+.pod.p1:hover{background:#b5e35a}
+.pod.p1 .pos{color:#1f3d12}.pod.p1 .sub{color:#2f5a1b}
+.pod.p2{padding-top:20px}
+.pod.p3{padding-top:12px}
+.pod .crown{display:block;width:30px;height:30px;margin:-8px auto 2px}
+.pod-empty{margin:0;font-size:16px;color:#eaf6dc;text-align:center}
+.pod-empty a{color:#fff;font-weight:700}
+.snake{display:block;width:100%;height:54px}
+
+/* ---------- mise en page ---------- */
+main .wrap{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:24px;padding-top:26px;padding-bottom:40px}
+main section{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;box-shadow:var(--shadow);min-width:0}
+h2{font:700 21px/1.2 Rubik,sans-serif;margin:0 0 12px}
+h3{font:700 16px/1.3 Rubik,sans-serif;margin:18px 0 8px}
+.side{display:grid;gap:24px;align-content:start;min-width:0}
+.muted{color:var(--mute);font-size:14px}
+.empty{padding:20px 0;color:var(--mute)}
+
+/* ---------- tableau ---------- */
+.scroll{overflow-x:auto}
+.tbl{width:100%;border-collapse:collapse;font-size:15px}
+.tbl th{font-weight:500;color:var(--mute);text-align:left;font-size:13px;padding:6px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
+.tbl td{padding:9px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
+.tbl tr:last-child td{border-bottom:0}
+.tbl td.empty{white-space:normal}
+.tbl .n{text-align:right;font-variant-numeric:tabular-nums}
+.tbl td.who{width:100%;max-width:0;overflow:hidden;text-overflow:ellipsis}
+tr.row{cursor:pointer}
+tr.row:hover td,tr.row:focus-within td{background:var(--soft)}
+tr.row.sel td{background:var(--sel)}
+.rk{width:2.2em;color:var(--mute);font-variant-numeric:tabular-nums}
+.rk b{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;font:700 13px Rubik,sans-serif;color:#1f3d12;background:var(--lime)}
+.rk b.r2{background:#cfe0bd}.rk b.r3{background:#e4d3b8}
+.elo{font:700 17px Rubik,sans-serif}
+.nmb{display:block;max-width:100%;background:none;border:0;padding:0;margin:0;font:inherit;font-weight:700;color:inherit;cursor:pointer;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nmb:hover{text-decoration:underline}
+.up{color:var(--up)}.down{color:var(--down)}.flat{color:var(--mute)}
+.retry{margin-left:6px}
+
+/* ---------- dernières parties ---------- */
+.feed{list-style:none;margin:0;padding:0}
+.feed li{display:grid;grid-template-columns:minmax(0,1fr) auto 4.8em;gap:10px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line);font-size:15px}
+.feed li:last-child{border-bottom:0}
+.feed li.empty{display:block}
+.more{margin-top:10px}
+.feed .who{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.feed .nmb{display:inline;font-weight:700}
+.feed time{color:var(--mute);font-size:13px;text-align:right;white-space:nowrap}
+.q{font-size:12px;color:var(--mute);border:1px solid var(--line);border-radius:6px;padding:0 5px;margin-left:4px}
+.pill{font:700 14px Rubik,sans-serif;border-radius:999px;padding:1px 9px;background:var(--soft);min-width:3.2em;text-align:center;font-variant-numeric:tabular-nums}
+
+/* ---------- barème ---------- */
+.rules{list-style:none;margin:0 0 12px;padding:0;display:grid;gap:6px}
+.rule{display:grid;grid-template-columns:4.2em minmax(0,1fr) 3.2em;gap:10px;align-items:center;font-size:14px;font-variant-numeric:tabular-nums}
+.rule b{text-align:right;font-family:Rubik,sans-serif}
+.track{position:relative;height:16px;border-radius:6px;background:var(--soft)}
+.track::before{content:"";position:absolute;left:var(--z);top:-4px;bottom:-4px;width:2px;margin-left:-1px;background:var(--mute);opacity:.55}
+.bar{position:absolute;top:2px;height:12px}
+.bar.pos{background:var(--bar);border-radius:0 6px 6px 0}
+.bar.neg{background:var(--red);border-radius:6px 0 0 6px}
+.bar.nil{width:8px;height:8px;top:4px;margin-left:-4px;border-radius:50%;background:var(--mute)}
+.axis{display:grid;grid-template-columns:4.2em minmax(0,1fr) 3.2em;gap:10px;font-size:12px;color:var(--mute)}
+.axis span:nth-child(2){position:relative;height:1.4em}
+.axis i{position:absolute;font-style:normal;white-space:nowrap}
+.axis b{text-align:right;font-weight:500}
+
+/* ---------- comment jouer ---------- */
+.steps{margin:0;padding-left:22px;display:grid;gap:12px}
+.steps li::marker{font-weight:700;color:var(--up)}
+.btn{display:inline-block;background:var(--lime);color:#1f3d12;text-decoration:none;font:700 15px/1.2 Roboto,sans-serif;padding:10px 16px;border-radius:10px;border:0;cursor:pointer;margin:4px 0}
+.btn:hover{background:#b5e35a}
+.btn.ghost{background:var(--soft);color:var(--ink);border:1px solid var(--line)}
+.btn.ghost:hover{background:var(--sel)}
+.bm{display:inline-block;background:var(--g1);color:#fff;text-decoration:none;font:700 15px/1.2 Roboto,sans-serif;padding:10px 16px;border-radius:10px;cursor:grab;margin:4px 0;box-shadow:0 2px 0 #2f4d1c}
+.bm::before{content:"⠿ ";opacity:.7}
+.bmtext{display:block;width:100%;margin:6px 0;padding:8px;font:12px/1.4 ui-monospace,Consolas,monospace;color:var(--ink);background:var(--soft);border:1px solid var(--line);border-radius:8px;resize:vertical;word-break:break-all}
+.btnrow{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+details{margin-top:6px}
+summary{cursor:pointer;color:var(--mute);font-size:14px}
+details p{margin:6px 0 0}
+code{overflow-wrap:anywhere}
+
+/* ---------- fiche joueur ---------- */
+#detail{grid-column:1/-1;scroll-margin-top:12px}
+.dhead{display:flex;justify-content:space-between;gap:12px;align-items:center;margin-bottom:12px}
+.dhead .btn{flex:none;margin:0}
+.dhead h2{margin:0;display:flex;align-items:baseline;min-width:0;flex:1 1 auto}
+.dhead .dn{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.dhead .rank{flex:none;font:500 15px Roboto,sans-serif;color:var(--mute);margin-left:8px;white-space:nowrap}
+.dhead h2:focus{outline:none}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(105px,1fr));gap:10px;margin:0 0 14px;padding:0}
+.stat{background:var(--soft);border-radius:12px;padding:8px 12px;margin:0}
+.stat dt{font-size:12px;color:var(--mute)}
+.stat dd{margin:0;font:700 20px/1.3 Rubik,sans-serif;font-variant-numeric:tabular-nums}
+.chartbox{min-height:60px}
+#chart{width:100%;height:240px;display:block;overflow:visible}
+.c-grid{stroke:var(--line);stroke-width:1}
+.c-tick{fill:var(--mute);font:12px Roboto,sans-serif}
+.c-base{stroke:var(--mute);stroke-dasharray:4 4;opacity:.7}
+.c-line{fill:none;stroke:var(--snake);stroke-width:3;stroke-linejoin:round;stroke-linecap:round}
+.c-area{fill:var(--snake);opacity:.12}
+.c-pos{fill:var(--pt)}.c-neg{fill:var(--red)}.c-nil{fill:var(--mute)}
+.c-last{fill:var(--snake);stroke:var(--card);stroke-width:3}
+.c-lab{fill:var(--ink);font:700 13px Rubik,sans-serif}
+.dgames{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:0 18px}
+.dgames li{display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px solid var(--line);font-size:14px}
+.dgames time{color:var(--mute);font-size:13px;white-space:nowrap}
+
+/* ---------- toast ---------- */
+#toast{position:fixed;left:50%;bottom:20px;z-index:10;transform:translate(-50%,10px);width:max-content;max-width:calc(100vw - 24px);
+  background:#1f3d12;color:#fff;padding:12px 16px;border-radius:12px;font-size:15px;box-shadow:0 6px 24px rgba(0,0,0,.3);
+  opacity:0;visibility:hidden;transition:opacity .2s,transform .2s,visibility .2s}
+#toast.on{opacity:1;visibility:visible;transform:translate(-50%,0)}
+
+@media (max-width:860px){main .wrap{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:600px){
+  .wrap{padding:0 12px}
+  header .wrap{padding-top:20px;gap:18px}
+  main .wrap{gap:16px;padding-top:16px}
+  .side{gap:16px}
+  main section{padding:14px 12px;border-radius:14px}
+  .tbl{font-size:14px}.tbl td,.tbl th{padding:8px 5px}.elo{font-size:16px}
+  .hide-s{display:none}
+  .podium{gap:8px}.pod{padding:12px 6px;border-radius:12px}.pod.p1{padding-top:18px;padding-bottom:16px}.pod.p2{padding-top:14px}.pod .sub{font-size:12px}
+  .pod .crown{width:24px;height:24px}
+  #chart{height:200px}
+  .stats{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.stat{padding:6px 10px}.stat dd{font-size:17px}
+  .dgames{grid-template-columns:minmax(0,1fr)}
+  .dhead .btn{padding:8px 12px;font-size:14px}
+}
+@media (max-width:400px){.hide-xs{display:none}.feed li{gap:6px}}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+}
+.dur{display:block;color:var(--mute);font-size:13px;white-space:nowrap}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="top">
+      <div>
+        <h1>Snake Ranked</h1>
+        <ul class="tag" aria-label="Mode classé"><li>Google Snake</li><li>Petit terrain</li><li>Murs</li><li>1 pomme</li><li>Vitesse normale</li></ul>
+      </div>
+      <div>
+        <div class="live" id="live"><span class="dot" aria-hidden="true"></span><span id="livetxt">Chargement…</span></div>
+        <a class="howlink" href="#join">Comment jouer ?</a>
+      </div>
+    </div>
+    <div class="podium" id="podium" aria-label="Podium"></div>
+  </div>
+  <svg class="snake" viewBox="0 0 1200 54" preserveAspectRatio="none" aria-hidden="true">
+    <path d="M-10 34 C 120 8, 220 52, 360 30 S 600 10, 760 30 S 1010 46, 1080 26" fill="none" stroke="#4e7cf6" stroke-width="16" stroke-linecap="round"/>
+    <circle cx="1082" cy="26" r="15" fill="#4e7cf6"/><circle cx="1088" cy="21" r="5" fill="#fff"/><circle cx="1090" cy="21" r="2.4" fill="#1b1b1b"/>
+    <circle cx="1150" cy="27" r="11" fill="#e7471d"/><path d="M1150 16 q4 -7 9 -6" stroke="#4a752c" stroke-width="3" fill="none"/>
+  </svg>
+</header>
+
+<main>
+  <div class="wrap">
+    <section id="detail" aria-labelledby="dname" hidden></section>
+    <section aria-labelledby="h-board">
+      <h2 id="h-board">Classement</h2>
+      <div class="scroll">
+        <table class="tbl">
+          <caption class="sr">Classement elo, cliquer sur un joueur pour voir son historique</caption>
+          <thead><tr><th scope="col">#</th><th scope="col">Joueur</th><th scope="col" class="n">Elo</th><th scope="col" class="n" title="Variation sur 24 heures">24 h</th><th scope="col" class="n hide-xs">Parties</th><th scope="col" class="n">Record</th><th scope="col" class="n hide-s">Moyenne</th><th scope="col" class="hide-s">Dernière partie</th></tr></thead>
+          <tbody id="tb"><tr><td colspan="8" class="empty">Chargement…</td></tr></tbody>
+        </table>
+      </div>
+    </section>
+    <div class="side">
+      <section aria-labelledby="h-feed">
+        <h2 id="h-feed">Dernières parties</h2>
+        <ul class="feed" id="feed"><li class="empty">Chargement…</li></ul>
+        <button type="button" class="btn ghost more" id="feedmore" aria-controls="feed" hidden></button>
+      </section>
+      <section aria-labelledby="h-rules">
+        <h2 id="h-rules">Barème</h2>
+        <ol class="rules" id="rules" aria-label="Points d’elo selon le nombre de pommes"></ol>
+        <div class="axis" id="axis" aria-hidden="true"></div>
+        <p class="muted">Tout le monde démarre à 0 (l’elo ne descend jamais sous 0). À partir de 35 pommes : +50, puis +10 par tranche de 5 pommes (40 → +60, 45 → +70…). Quitter ou recharger la page en pleine partie compte quand même.</p>
+      </section>
+      <section id="join" aria-labelledby="h-join">
+        <h2 id="h-join">Comment jouer</h2>
+        <ol class="steps">
+          <li><b>Sur ordinateur :</b> installe l’extension <a href="https://www.tampermonkey.net/" target="_blank" rel="noopener">Tampermonkey</a>, puis<br><a class="btn" id="us" href="#">Installer le script</a></li>
+          <li><b>Sans extension ou sur téléphone :</b> utilise le favori.
+            <div class="btnrow"><a class="bm" id="bm" href="#" title="Glisse-moi dans ta barre de favoris">Snake Ranked</a><button type="button" class="btn ghost" id="bmcopy">Copier le lien du favori</button></div>
+            <textarea id="bmtext" class="bmtext" readonly rows="3" aria-label="Lien du favori à copier" hidden></textarea>
+            <span class="muted">Glisse le bouton vert dans ta barre de favoris, puis clique sur ce favori une fois sur la page du jeu.</span>
+            <details><summary>Sur téléphone</summary>
+              <p class="muted">Appuie sur « Copier le lien du favori », ajoute n’importe quelle page à tes favoris, puis modifie ce favori : nomme-le « Snake Ranked » et remplace son adresse par le lien copié. Sur la page du jeu, tape « Snake Ranked » dans la barre d’adresse et choisis le favori dans les suggestions.</p>
+            </details>
+          </li>
+          <li>Ouvre <a href="https://www.snake.fr/jeux/google-snake" target="_blank" rel="noopener">snake.fr/jeux/google-snake</a> et connecte-toi dans le panneau vert (pseudo + code secret).</li>
+          <li>Dans les réglages ⚙️ du jeu, choisis <b>Murs</b> + <b>Petit terrain</b>, 1 pomme, vitesse normale. Joue : chaque partie est enregistrée automatiquement.</li>
+        </ol>
+      </section>
+    </div>
+  </div>
+</main>
+<div id="toast" role="status" aria-live="polite"></div>
+<noscript><p style="text-align:center">Active JavaScript pour voir le classement.</p></noscript>
+
+<script>
+{
+const CFG = {"supabaseUrl":"https://bdxqjoligrjxuetmuity.supabase.co","supabaseKey":"sb_publishable_jameVWU3eZniDF9UV5Ey9A_-fhZD4jO","leaderboardUrl":"","rules":{"mode":1,"size":1,"count":0,"speed":0}};
+const LINKS = {"userscript":"snake-ranked.user.js","bookmarklet":"javascript:%2F*%20Snake%20Ranked%20%E2%80%94%20capture%20automatique%20des%20scores%20Google%20Snake%20sur%20snake.fr.%0A%20*%20Ce%20fichier%20est%20assembl%C3%A9%20par%20build.js%20(qui%20y%20injecte%20la%20configuration)%20en%20%3A%0A%20*%20%20%20-%20dist%2Fsnake-ranked.user.js%20%20(Tampermonkey%20%2F%20Violentmonkey%20%2F%20Userscripts)%0A%20*%20%20%20-%20le%20favori%20%C2%AB%20bookmarklet%20%C2%BB%20affich%C3%A9%20sur%20la%20page%20de%20classement.%0A%20*%2F%0A(function%20()%20%7B%0A%20%20'use%20strict'%3B%0A%20%20%2F%2F%20Double%20injection%20(favori%20cliqu%C3%A9%20deux%20fois%2C%20ou%20favori%20%2B%20userscript)%20%3A%20on%20r%C3%A9affiche%20juste%20le%20panneau.%0A%20%20if%20(window.%5F%5FsnakeRanked)%20%7B%20try%20%7B%20window.%5F%5FsnakeRanked.show()%3B%20%7D%20catch%20(e)%20%7B%7D%20return%3B%20%7D%0A%20%20if%20(document.getElementById('snake-ranked'))%20return%3B%20%2F%2F%20d%C3%A9j%C3%A0%20pr%C3%A9sent%20(autre%20contexte%20JS)%0A%20%20window.%5F%5FsnakeRanked%20%3D%20%7B%20show()%20%7B%7D%20%7D%3B%0A%0A%20%20const%20CFG%20%3D%20%7B%22supabaseUrl%22%3A%22https%3A%2F%2Fbdxqjoligrjxuetmuity.supabase.co%22%2C%22supabaseKey%22%3A%22sb%5Fpublishable%5FjameVWU3eZniDF9UV5Ey9A%5F-fhZD4jO%22%2C%22leaderboardUrl%22%3A%22%22%2C%22rules%22%3A%7B%22mode%22%3A1%2C%22size%22%3A1%2C%22count%22%3A0%2C%22speed%22%3A0%7D%7D%3B%0A%20%20const%20LS%20%3D%20'snakeRanked.'%3B%0A%20%20const%20ROWS%20%3D%20%7B%20mode%3A%20'trophy'%2C%20size%3A%20'size'%2C%20count%3A%20'count'%2C%20speed%3A%20'speed'%20%7D%3B%0A%20%20const%20LABELS%20%3D%20%7B%0A%20%20%20%20mode%3A%20%7B%200%3A%20'Classique'%2C%201%3A%20'Murs'%20%7D%2C%0A%20%20%20%20size%3A%20%7B%200%3A%20'Terrain%20normal'%2C%201%3A%20'Petit%20terrain'%2C%202%3A%20'Grand%20terrain'%20%7D%2C%0A%20%20%20%20count%3A%20%7B%200%3A%20'1%20pomme'%2C%201%3A%20'3%20pommes'%2C%202%3A%20'5%20pommes'%20%7D%2C%0A%20%20%20%20speed%3A%20%7B%200%3A%20'Vitesse%20normale'%2C%201%3A%20'Rapide'%2C%202%3A%20'Lente'%20%7D%2C%0A%20%20%7D%3B%0A%20%20const%20TICK%20%3D%20150%3B%0A%20%20const%20TAB%20%3D%20Math.random().toString(36).slice(2)%3B%0A%0A%20%20%2F%2F%20------------------------------------------------------------%20stockage%20--%0A%20%20const%20store%20%3D%20%7B%0A%20%20%20%20get(k%2C%20d)%20%7B%20try%20%7B%20const%20v%20%3D%20localStorage.getItem(LS%20%2B%20k)%3B%20return%20v%20%3D%3D%20null%20%3F%20d%20%3A%20JSON.parse(v)%3B%20%7D%20catch%20(e)%20%7B%20return%20d%3B%20%7D%20%7D%2C%0A%20%20%20%20set(k%2C%20v)%20%7B%20try%20%7B%20v%20%3D%3D%20null%20%3F%20localStorage.removeItem(LS%20%2B%20k)%20%3A%20localStorage.setItem(LS%20%2B%20k%2C%20JSON.stringify(v))%3B%20%7D%20catch%20(e)%20%7B%7D%20%7D%2C%0A%20%20%7D%3B%0A%20%20const%20uid%20%3D%20()%20%3D%3E%20(window.crypto%20%26%26%20crypto.randomUUID%20%3F%20crypto.randomUUID()%20%3A%20Date.now().toString(36)%20%2B%20Math.random().toString(36).slice(2))%3B%0A%20%20const%20sleep%20%3D%20ms%20%3D%3E%20new%20Promise(r%20%3D%3E%20setTimeout(r%2C%20ms))%3B%0A%20%20const%20sameName%20%3D%20(a%2C%20b)%20%3D%3E%20!!a%20%26%26%20!!b%20%26%26%20String(a).toLowerCase()%20%3D%3D%3D%20String(b).toLowerCase()%3B%0A%0A%20%20%2F%2F%20----------------------------------------------------------------%20API%20--%0A%20%20%2F%2F%20Erreur%20avec%20.retry%20%3D%20true%20%3A%20r%C3%A9seau%20%2F%20serveur%20indisponible%20%E2%86%92%20on%20garde%20la%20partie%20et%20on%20r%C3%A9essaie.%0A%20%20%2F%2F%20Sinon%20(HTTP%204xx)%20%3A%20refus%20d%C3%A9finitif%20du%20serveur.%0A%20%20async%20function%20rpc(fn%2C%20args%2C%20keepalive)%20%7B%0A%20%20%20%20const%20headers%20%3D%20%7B%20'Content-Type'%3A%20'application%2Fjson'%2C%20apikey%3A%20CFG.supabaseKey%20%7D%3B%0A%20%20%20%20if%20(%2F%5EeyJ%2F.test(CFG.supabaseKey))%20headers.Authorization%20%3D%20'Bearer%20'%20%2B%20CFG.supabaseKey%3B%0A%20%20%20%20let%20res%3B%0A%20%20%20%20try%20%7B%0A%20%20%20%20%20%20res%20%3D%20await%20fetch(CFG.supabaseUrl.replace(%2F%5C%2F%24%2F%2C%20'')%20%2B%20'%2Frest%2Fv1%2Frpc%2F'%20%2B%20fn%2C%20%7B%0A%20%20%20%20%20%20%20%20method%3A%20'POST'%2C%20headers%2C%20body%3A%20JSON.stringify(args%20%7C%7C%20%7B%7D)%2C%20keepalive%3A%20!!keepalive%2C%0A%20%20%20%20%20%20%20%20credentials%3A%20'omit'%2C%20cache%3A%20'no-store'%2C%0A%20%20%20%20%20%20%7D)%3B%0A%20%20%20%20%7D%20catch%20(e)%20%7B%0A%20%20%20%20%20%20const%20err%20%3D%20new%20Error('Serveur%20injoignable')%3B%0A%20%20%20%20%20%20err.retry%20%3D%20true%3B%20err.network%20%3D%20true%3B%0A%20%20%20%20%20%20throw%20err%3B%0A%20%20%20%20%7D%0A%20%20%20%20const%20body%20%3D%20await%20res.json().catch(()%20%3D%3E%20null)%3B%0A%20%20%20%20if%20(!res.ok)%20%7B%0A%20%20%20%20%20%20const%20msg%20%3D%20String((body%20%26%26%20(body.message%20%7C%7C%20body.hint%20%7C%7C%20body.error))%20%7C%7C%20('Erreur%20'%20%2B%20res.status))%3B%0A%20%20%20%20%20%20const%20err%20%3D%20new%20Error(msg.slice(0%2C%20200))%3B%0A%20%20%20%20%20%20err.code%20%3D%20body%20%26%26%20body.code%3B%0A%20%20%20%20%20%20%2F%2F%20Refus%20d%C3%A9finitif%20%3A%20HTTP%204xx%20ou%20exception%20lev%C3%A9e%20par%20nos%20fonctions%20SQL%20(code%20P0xxx%2C%20m%C3%AAme%20en%20500).%0A%20%20%20%20%20%20%2F%2F%20Exceptions%20%3A%20limitations%20temporaires%20(%C2%AB%20d'affil%C3%A9e%20%C2%BB%2C%20%C2%AB%20Trop%20de%20codes%20faux%20%C2%BB)%20%E2%86%92%20on%20r%C3%A9essaie%20plus%20tard.%0A%20%20%20%20%20%20err.rateLimit%20%3D%20%2Faffil%7Ctrop%20de%20codes%20faux%2Fi.test(msg)%3B%0A%20%20%20%20%20%20err.retry%20%3D%20err.rateLimit%20%7C%7C%20!((res.status%20%3E%3D%20400%20%26%26%20res.status%20%3C%20500)%20%7C%7C%20%2F%5EP0%2F.test(String(err.code%20%7C%7C%20'')))%3B%0A%20%20%20%20%20%20throw%20err%3B%0A%20%20%20%20%7D%0A%20%20%20%20return%20body%3B%0A%20%20%7D%0A%0A%20%20%2F%2F%20-------------------------------------------------------%20lecture%20du%20jeu%20--%0A%20%20function%20gameFrame()%20%7B%0A%20%20%20%20for%20(const%20f%20of%20document.querySelectorAll('iframe%5Bsrc*%3D%22%2Fgame%2F%22%5D'))%20%7B%0A%20%20%20%20%20%20try%20%7B%20if%20(f.contentDocument%20%26%26%20f.contentDocument.querySelector('%5Bjsname%3D%22A0kWCf%22%5D'))%20return%20f%3B%20%7D%20catch%20(e)%20%7B%7D%0A%20%20%20%20%7D%0A%20%20%20%20return%20null%3B%0A%20%20%7D%0A%20%20function%20gameDoc()%20%7B%0A%20%20%20%20if%20(document.querySelector('%5Bjsname%3D%22A0kWCf%22%5D'))%20return%20document%3B%0A%20%20%20%20const%20f%20%3D%20gameFrame()%3B%0A%20%20%20%20try%20%7B%20return%20f%20%3F%20f.contentDocument%20%3A%20null%3B%20%7D%20catch%20(e)%20%7B%20return%20null%3B%20%7D%0A%20%20%7D%0A%20%20function%20readSettings(doc)%20%7B%0A%20%20%20%20const%20s%20%3D%20%7B%7D%3B%0A%20%20%20%20for%20(const%20%5Bk%2C%20id%5D%20of%20Object.entries(ROWS))%20%7B%0A%20%20%20%20%20%20const%20imgs%20%3D%20%5B...doc.querySelectorAll('%23'%20%2B%20id%20%2B%20'%20img')%5D%3B%0A%20%20%20%20%20%20const%20sel%20%3D%20imgs.map((img%2C%20i)%20%3D%3E%20(img.classList.contains('tuJOWd')%20%3F%20i%20%3A%20-1)).filter(i%20%3D%3E%20i%20%3E%3D%200)%3B%0A%20%20%20%20%20%20s%5Bk%5D%20%3D%20sel.length%20%3F%20sel%20%3A%20%5B0%5D%3B%20%2F%2F%20tant%20que%20le%20menu%20n'a%20pas%20%C3%A9t%C3%A9%20ouvert%20%3A%20r%C3%A9glages%20par%20d%C3%A9faut%0A%20%20%20%20%7D%0A%20%20%20%20return%20s%3B%0A%20%20%7D%0A%20%20function%20settingsProblems(s)%20%7B%0A%20%20%20%20const%20out%20%3D%20%5B%5D%3B%0A%20%20%20%20for%20(const%20%5Bk%2C%20want%5D%20of%20Object.entries(CFG.rules%20%7C%7C%20%7B%7D))%20%7B%0A%20%20%20%20%20%20if%20(want%20%3D%3D%20null%20%7C%7C%20!s%5Bk%5D%20%7C%7C%20!LABELS%5Bk%5D)%20continue%3B%0A%20%20%20%20%20%20if%20(s%5Bk%5D.length%20!%3D%3D%201%20%7C%7C%20s%5Bk%5D%5B0%5D%20!%3D%3D%20want)%20out.push(LABELS%5Bk%5D%5Bwant%5D%20%7C%7C%20(k%20%2B%20'%20'%20%2B%20want))%3B%0A%20%20%20%20%7D%0A%20%20%20%20return%20out%3B%0A%20%20%7D%0A%20%20%2F%2F%20En%20jeu%20%3D%20l'%C3%A9cran%20%C2%AB%20Jouer%20%C2%BB%20est%20cach%C3%A9%20(visibility%3A%20hidden).%20Pendant%20~300%20ms%20au%20lancement%20il%20est%0A%20%20%2F%2F%20seulement%20transparent%20et%20le%20score%20affich%C3%A9%20est%20encore%20celui%20de%20la%20partie%20pr%C3%A9c%C3%A9dente%20%3A%20on%20attend.%0A%20%20function%20overlayHidden(doc)%20%7B%0A%20%20%20%20const%20o%20%3D%20doc.querySelector('%5Bjsname%3D%22XRjYde%22%5D')%3B%0A%20%20%20%20if%20(!o%20%7C%7C%20!doc.defaultView)%20return%20false%3B%0A%20%20%20%20return%20doc.defaultView.getComputedStyle(o).visibility%20%3D%3D%3D%20'hidden'%3B%0A%20%20%7D%0A%20%20const%20readScore%20%3D%20doc%20%3D%3E%20Math.min(500%2C%20Math.max(0%2C%20parseInt((doc.querySelector('%5Bjsname%3D%22A0kWCf%22%5D')%20%7C%7C%20%7B%7D).textContent%2C%2010)%20%7C%7C%200))%3B%0A%0A%20%20%2F%2F%20--------------------------------------------------------------%20%C3%A9tat%20--%0A%20%20%2F%2F%20%7B%20name%2C%20token%20%7D%20%E2%80%94%20le%20code%20secret%20n'est%20jamais%20stock%C3%A9.%20Ancien%20format%20%7B%20name%2C%20pin%20%7D%20%3A%20on%20redemande%20la%20connexion.%0A%20%20let%20me%20%3D%20store.get('me'%2C%20null)%3B%0A%20%20if%20(me%20%26%26%20(typeof%20me.name%20!%3D%3D%20'string'%20%7C%7C%20typeof%20me.token%20!%3D%3D%20'string'%20%7C%7C%20!me.token))%20%7B%20me%20%3D%20null%3B%20store.set('me'%2C%20null)%3B%20store.set('elo'%2C%20null)%3B%20%7D%0A%20%20let%20myElo%20%3D%20store.get('elo'%2C%20null)%3B%0A%20%20let%20myRank%20%3D%200%3B%0A%20%20let%20current%20%3D%20null%3B%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%2F%2F%20partie%20en%20cours%0A%20%20let%20lastProblems%20%3D%20%5B%5D%3B%0A%20%20let%20board%20%3D%20%5B%5D%3B%0A%20%20let%20offline%20%3D%20false%3B%0A%20%20let%20curDoc%20%3D%20null%3B%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%2F%2F%20document%20du%20jeu%20observ%C3%A9%0A%20%20let%20sawIdle%20%3D%20false%3B%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%2F%2F%20on%20a%20vu%20l'%C3%A9cran%20%C2%AB%20Jouer%20%C2%BB%20dans%20ce%20document%0A%20%20let%20missingSince%20%3D%200%3B%0A%20%20let%20lastSave%20%3D%200%3B%0A%0A%20%20%2F%2F%20Les%20parties%20de%20l'ancien%20format%20(avec%20code%20secret%2C%20sans%20jeton)%20ne%20peuvent%20plus%20%C3%AAtre%20envoy%C3%A9es.%0A%20%20const%20queue%20%3D%20()%20%3D%3E%20%7B%20const%20q%20%3D%20store.get('queue'%2C%20%5B%5D)%3B%20return%20Array.isArray(q)%20%3F%20q.filter(g%20%3D%3E%20g%20%26%26%20g.id%20%26%26%20g.token)%20%3A%20%5B%5D%3B%20%7D%3B%0A%20%20const%20setQueue%20%3D%20q%20%3D%3E%20store.set('queue'%2C%20q.length%20%3F%20q%20%3A%20null)%3B%0A%20%20const%20enqueue%20%3D%20g%20%3D%3E%20%7B%20const%20q%20%3D%20queue().filter(x%20%3D%3E%20x.id%20!%3D%3D%20g.id)%3B%20q.push(g)%3B%20setQueue(q)%3B%20%7D%3B%0A%20%20const%20dequeue%20%3D%20id%20%3D%3E%20setQueue(queue().filter(x%20%3D%3E%20x.id%20!%3D%3D%20id))%3B%0A%20%20%2F%2F%20Purge%20des%20donn%C3%A9es%20de%20l'ancien%20format%2C%20qui%20contenaient%20le%20code%20secret%20en%20clair.%0A%20%20if%20((store.get('queue'%2C%20null)%20%7C%7C%20%5B%5D).length%20!%3D%3D%20queue().length)%20setQueue(queue())%3B%0A%20%20%7B%20const%20c%20%3D%20store.get('current'%2C%20null)%3B%20if%20(c%20%26%26%20!c.token)%20store.set('current'%2C%20null)%3B%20%7D%0A%0A%20%20function%20saveCurrent()%20%7B%0A%20%20%20%20if%20(!current%20%7C%7C%20!current.ranked)%20return%3B%0A%20%20%20%20lastSave%20%3D%20Date.now()%3B%0A%20%20%20%20current.beat%20%3D%20lastSave%3B%0A%20%20%20%20current.duration%20%3D%20lastSave%20-%20current.start%3B%0A%20%20%20%20store.set('current'%2C%20current)%3B%0A%20%20%7D%0A%20%20function%20clearCurrent(id)%20%7B%0A%20%20%20%20const%20c%20%3D%20store.get('current'%2C%20null)%3B%0A%20%20%20%20if%20(c%20%26%26%20(!id%20%7C%7C%20c.id%20%3D%3D%3D%20id))%20store.set('current'%2C%20null)%3B%0A%20%20%7D%0A%20%20const%20toItem%20%3D%20(g%2C%20extra)%20%3D%3E%20Object.assign(%7B%20id%3A%20g.id%2C%20name%3A%20g.name%2C%20token%3A%20g.token%2C%20score%3A%20g.score%2C%20duration%3A%20g.duration%2C%20quit%3A%20!!g.quit%2C%20at%3A%20g.start%2C%20end%3A%20g.end%20%7C%7C%20Date.now()%20%7D%2C%20extra%20%7C%7C%20%7B%7D)%3B%0A%20%20const%20submitArgs%20%3D%20g%20%3D%3E%20(%7B%0A%20%20%20%20p%5Ftoken%3A%20g.token%2C%20p%5Fscore%3A%20g.score%2C%20p%5Fclient%5Fid%3A%20g.id%2C%20p%5Fquit%3A%20!!g.quit%2C%0A%20%20%20%20p%5Fduration%5Fms%3A%20Math.max(0%2C%20Math.round(%2Bg.duration%20%7C%7C%200))%2C%20%2F%2F%20obligatoire%20d%C3%A8s%20que%20score%20%3E%200%0A%20%20%20%20%2F%2F%20Partie%20rest%C3%A9e%20en%20attente%20(hors%20ligne)%20%3A%20le%20serveur%20la%20date%20de%20sa%20fin%20r%C3%A9elle.%0A%20%20%20%20p%5Fended%5Fago%5Fms%3A%20Math.max(0%2C%20Math.min(7%20*%2086400000%2C%20Date.now()%20-%20(%2Bg.end%20%7C%7C%20Date.now())))%2C%0A%20%20%7D)%3B%0A%0A%20%20%2F%2F%20Partie%20interrompue%20lors%20d'une%20visite%20pr%C3%A9c%C3%A9dente%20(onglet%20ferm%C3%A9%2C%20recharg%C3%A9%2C%20plantage)%20%3A%20elle%20compte%0A%20%20%2F%2F%20quand%20m%C3%AAme%2C%20comme%20une%20partie%20quitt%C3%A9e.%20Si%20elle%20est%20encore%20%C2%AB%20vivante%20%C2%BB%20(autre%20onglet%20en%20train%20de%0A%20%20%2F%2F%20jouer)%2C%20on%20attend%20qu'elle%20ne%20bouge%20plus%20avant%20de%20la%20r%C3%A9cup%C3%A9rer.%0A%20%20function%20recoverOrphan()%20%7B%0A%20%20%20%20const%20o%20%3D%20store.get('current'%2C%20null)%3B%0A%20%20%20%20if%20(!o%20%7C%7C%20!o.id%20%7C%7C%20o.tab%20%3D%3D%3D%20TAB)%20return%3B%0A%20%20%20%20if%20(o.beat%20%26%26%20Date.now()%20-%20o.beat%20%3C%203000)%20%7B%20setTimeout(recoverOrphan%2C%203500)%3B%20return%3B%20%7D%0A%20%20%20%20store.set('current'%2C%20null)%3B%0A%20%20%20%20if%20(!o.token%20%7C%7C%20!(o.score%20%3E%200))%20return%3B%0A%20%20%20%20enqueue(toItem(o%2C%20%7B%20quit%3A%20true%2C%20duration%3A%20o.duration%20%7C%7C%20(o.beat%20%3F%20o.beat%20-%20o.start%20%3A%20null)%2C%20end%3A%20o.beat%20%7C%7C%20o.start%2C%20unload%3A%20true%20%7D))%3B%0A%20%20%20%20flush()%3B%0A%20%20%7D%0A%0A%20%20%2F%2F%20-------------------------------------------------------------%20envoi%20--%0A%20%20let%20flushing%20%3D%20null%2C%20retryTimer%20%3D%200%2C%20retryDelay%20%3D%205000%3B%0A%20%20function%20scheduleRetry(ms)%20%7B%0A%20%20%20%20clearTimeout(retryTimer)%3B%0A%20%20%20%20retryTimer%20%3D%20setTimeout(flush%2C%20ms)%3B%0A%20%20%7D%0A%20%20function%20flush()%20%7B%0A%20%20%20%20if%20(flushing)%20return%20flushing%3B%20%2F%2F%20la%20boucle%20en%20cours%20reprendra%20les%20nouvelles%20parties%0A%20%20%20%20flushing%20%3D%20(async%20()%20%3D%3E%20%7B%0A%20%20%20%20%20%20let%20lastSent%20%3D%200%3B%0A%20%20%20%20%20%20for%20(%3B%3B)%20%7B%0A%20%20%20%20%20%20%20%20const%20q%20%3D%20queue()%3B%0A%20%20%20%20%20%20%20%20if%20(!q.length)%20break%3B%0A%20%20%20%20%20%20%20%20const%20g%20%3D%20q%5B0%5D%3B%0A%20%20%20%20%20%20%20%20const%20wait%20%3D%20lastSent%20%2B%201200%20-%20Date.now()%3B%20%2F%2F%20le%20serveur%20refuse%202%20parties%20%C3%A0%20moins%20d'1%20s%20d'%C3%A9cart%0A%20%20%20%20%20%20%20%20if%20(wait%20%3E%200)%20await%20sleep(wait)%3B%0A%20%20%20%20%20%20%20%20try%20%7B%0A%20%20%20%20%20%20%20%20%20%20const%20r%20%3D%20await%20rpc('submit%5Fgame'%2C%20submitArgs(g))%3B%0A%20%20%20%20%20%20%20%20%20%20lastSent%20%3D%20Date.now()%3B%0A%20%20%20%20%20%20%20%20%20%20dequeue(g.id)%3B%0A%20%20%20%20%20%20%20%20%20%20offline%20%3D%20false%3B%20retryDelay%20%3D%205000%3B%0A%20%20%20%20%20%20%20%20%20%20if%20(r%20%26%26%20me%20%26%26%20sameName(r.name%2C%20me.name))%20%7B%0A%20%20%20%20%20%20%20%20%20%20%20%20if%20(!r.duplicate%20%7C%7C%20g.unload)%20%7B%20myElo%20%3D%20r.elo%3B%20store.set('elo'%2C%20myElo)%3B%20%7D%0A%20%20%20%20%20%20%20%20%20%20%20%20if%20(r.rank)%20myRank%20%3D%20r.rank%3B%0A%20%20%20%20%20%20%20%20%20%20%7D%0A%20%20%20%20%20%20%20%20%20%20%2F%2F%20Doublon%20%3D%20d%C3%A9j%C3%A0%20compt%C3%A9%20%3B%20on%20montre%20quand%20m%C3%AAme%20le%20r%C3%A9sultat%20si%20le%20joueur%20ne%20l'a%20jamais%20vu.%0A%20%20%20%20%20%20%20%20%20%20if%20(r%20%26%26%20(!r.duplicate%20%7C%7C%20g.unload))%20showResult(r%2C%20g)%3B%0A%20%20%20%20%20%20%20%20%7D%20catch%20(e)%20%7B%0A%20%20%20%20%20%20%20%20%20%20if%20(e.retry)%20%7B%0A%20%20%20%20%20%20%20%20%20%20%20%20if%20(e.rateLimit)%20%7B%20scheduleRetry(1500)%3B%20break%3B%20%7D%0A%20%20%20%20%20%20%20%20%20%20%20%20offline%20%3D%20true%3B%0A%20%20%20%20%20%20%20%20%20%20%20%20scheduleRetry(retryDelay)%3B%0A%20%20%20%20%20%20%20%20%20%20%20%20retryDelay%20%3D%20Math.min(retryDelay%20*%202%2C%20120000)%3B%0A%20%20%20%20%20%20%20%20%20%20%20%20break%3B%0A%20%20%20%20%20%20%20%20%20%20%7D%0A%20%20%20%20%20%20%20%20%20%20dequeue(g.id)%3B%0A%20%20%20%20%20%20%20%20%20%20if%20(%2Fsession%20expir%7Ccode%20secret%20incorrect%2Fi.test(e.message))%20%7B%0A%20%20%20%20%20%20%20%20%20%20%20%20%2F%2F%20Jeton%20expir%C3%A9%20ou%20r%C3%A9voqu%C3%A9%20%3A%20partie%20perdue%2C%20on%20redemande%20la%20connexion.%0A%20%20%20%20%20%20%20%20%20%20%20%20if%20(me%20%26%26%20(g.token%20%3D%3D%3D%20me.token%20%7C%7C%20sameName(g.name%2C%20me.name)))%20logout()%3B%0A%20%20%20%20%20%20%20%20%20%20%20%20notify(%60Partie%20refus%C3%A9e%20%3A%20%24%7Be.message%7D%60%2C%20'bad'%2C%2010000)%3B%0A%20%20%20%20%20%20%20%20%20%20%7D%20else%20notify(%60Partie%20refus%C3%A9e%20par%20le%20serveur%20%3A%20%24%7Be.message%7D%60%2C%20'bad'%2C%2010000)%3B%0A%20%20%20%20%20%20%20%20%7D%0A%20%20%20%20%20%20%7D%0A%20%20%20%20%7D)()%3B%0A%20%20%20%20return%20flushing.finally(()%20%3D%3E%20%7B%20flushing%20%3D%20null%3B%20render()%3B%20loadBoard()%3B%20%7D)%3B%0A%20%20%7D%0A%0A%20%20function%20finishGame(quit)%20%7B%0A%20%20%20%20const%20g%20%3D%20current%3B%20current%20%3D%20null%3B%0A%20%20%20%20if%20(!g)%20return%3B%0A%20%20%20%20clearCurrent(g.id)%3B%0A%20%20%20%20if%20(!g.ranked)%20%7B%0A%20%20%20%20%20%20if%20(g.score%20%3E%200)%20notify(me%20%3F%20'Partie%20non%20class%C3%A9e%20%3A%20mauvais%20r%C3%A9glages.'%20%3A%20'Partie%20non%20class%C3%A9e%20%3A%20connecte-toi.'%2C%20'warn')%3B%0A%20%20%20%20%20%20return%3B%0A%20%20%20%20%7D%0A%20%20%20%20if%20(g.score%20%3C%3D%200)%20return%3B%20%2F%2F%200%20pomme%20%3A%200%20elo%2C%20rien%20%C3%A0%20envoyer%0A%20%20%20%20g.end%20%3D%20Date.now()%3B%0A%20%20%20%20g.duration%20%3D%20g.end%20-%20g.start%3B%0A%20%20%20%20g.quit%20%3D%20!!quit%3B%0A%20%20%20%20enqueue(toItem(g))%3B%0A%20%20%20%20flush()%3B%0A%20%20%7D%0A%0A%20%20%2F%2F%20Machine%20%C3%A0%20%C3%A9tats%2C%20appel%C3%A9e%20toutes%20les%20150%20ms.%0A%20%20function%20tick()%20%7B%0A%20%20%20%20let%20doc%3B%0A%20%20%20%20try%20%7B%20doc%20%3D%20gameDoc()%3B%20%7D%20catch%20(e)%20%7B%20doc%20%3D%20null%3B%20%7D%0A%20%20%20%20if%20(!doc)%20%7B%0A%20%20%20%20%20%20%2F%2F%20iframe%20absente%20ou%20en%20cours%20de%20rechargement%20%3A%20au-del%C3%A0%20de%202%20s%2C%20la%20partie%20est%20perdue%20(compt%C3%A9e%20quitt%C3%A9e).%0A%20%20%20%20%20%20if%20(current)%20%7B%0A%20%20%20%20%20%20%20%20if%20(!missingSince)%20missingSince%20%3D%20Date.now()%3B%0A%20%20%20%20%20%20%20%20else%20if%20(Date.now()%20-%20missingSince%20%3E%202000)%20%7B%20finishGame(true)%3B%20render()%3B%20%7D%0A%20%20%20%20%20%20%7D%0A%20%20%20%20%20%20return%3B%0A%20%20%20%20%7D%0A%20%20%20%20missingSince%20%3D%200%3B%0A%20%20%20%20if%20(doc%20!%3D%3D%20curDoc)%20%7B%0A%20%20%20%20%20%20%2F%2F%20Nouveau%20document%20de%20jeu%20(iframe%20recharg%C3%A9e%2Fremplac%C3%A9e)%20%3A%20la%20partie%20pr%C3%A9c%C3%A9dente%20est%20termin%C3%A9e.%0A%20%20%20%20%20%20if%20(current)%20%7B%20finishGame(true)%3B%20render()%3B%20%7D%0A%20%20%20%20%20%20curDoc%20%3D%20doc%3B%20sawIdle%20%3D%20false%3B%0A%20%20%20%20%7D%0A%20%20%20%20let%20playing%3B%0A%20%20%20%20try%20%7B%20playing%20%3D%20overlayHidden(doc)%3B%20%7D%20catch%20(e)%20%7B%20return%3B%20%7D%0A%0A%20%20%20%20if%20(playing%20%26%26%20!current)%20%7B%0A%20%20%20%20%20%20if%20(!sawIdle)%20return%3B%20%2F%2F%20partie%20d%C3%A9j%C3%A0%20commenc%C3%A9e%20avant%20le%20script%20%3A%20on%20ne%20peut%20pas%20la%20suivre%20honn%C3%AAtement%0A%20%20%20%20%20%20const%20s%20%3D%20readSettings(doc)%3B%0A%20%20%20%20%20%20const%20problems%20%3D%20settingsProblems(s)%3B%0A%20%20%20%20%20%20current%20%3D%20%7B%20id%3A%20uid()%2C%20tab%3A%20TAB%2C%20start%3A%20Date.now()%2C%20score%3A%200%2C%20settings%3A%20s%2C%0A%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20ranked%3A%20!!me%20%26%26%20!problems.length%2C%20name%3A%20me%20%26%26%20me.name%2C%20token%3A%20me%20%26%26%20me.token%20%7D%3B%0A%20%20%20%20%20%20lastProblems%20%3D%20problems%3B%0A%20%20%20%20%20%20saveCurrent()%3B%0A%20%20%20%20%20%20render()%3B%0A%20%20%20%20%7D%20else%20if%20(playing%20%26%26%20current)%20%7B%0A%20%20%20%20%20%20const%20sc%20%3D%20readScore(doc)%3B%0A%20%20%20%20%20%20if%20(sc%20%3E%20current.score)%20%7B%20current.score%20%3D%20sc%3B%20saveCurrent()%3B%20render()%3B%20%7D%0A%20%20%20%20%20%20else%20if%20(Date.now()%20-%20lastSave%20%3E%201000)%20saveCurrent()%3B%20%2F%2F%20battement%20%3A%20montre%20que%20l'onglet%20est%20vivant%0A%20%20%20%20%7D%20else%20if%20(!playing)%20%7B%0A%20%20%20%20%20%20sawIdle%20%3D%20true%3B%0A%20%20%20%20%20%20if%20(current)%20%7B%0A%20%20%20%20%20%20%20%20current.score%20%3D%20Math.max(current.score%2C%20readScore(doc))%3B%0A%20%20%20%20%20%20%20%20finishGame(false)%3B%0A%20%20%20%20%20%20%20%20render()%3B%0A%20%20%20%20%20%20%7D%20else%20%7B%0A%20%20%20%20%20%20%20%20const%20p%20%3D%20settingsProblems(readSettings(doc))%3B%0A%20%20%20%20%20%20%20%20if%20(p.join()%20!%3D%3D%20lastProblems.join())%20%7B%20lastProblems%20%3D%20p%3B%20render()%3B%20%7D%0A%20%20%20%20%20%20%7D%0A%20%20%20%20%7D%0A%20%20%7D%0A%0A%20%20%2F%2F%20Quitter%20la%20page%20en%20pleine%20partie%20%3D%20la%20partie%20est%20compt%C3%A9e%20avec%20le%20score%20atteint.%20L'envoi%20part%0A%20%20%2F%2F%20tout%20de%20suite%20(fetch%20keepalive%20survit%20%C3%A0%20la%20fermeture)%20%3B%20la%20partie%20reste%20aussi%20dans%20la%20file%0A%20%20%2F%2F%20pour%20%C3%AAtre%20renvoy%C3%A9e%20%C3%A0%20la%20prochaine%20visite%20si%20l'envoi%20a%20%C3%A9chou%C3%A9%20(sans%20doublon%20gr%C3%A2ce%20%C3%A0%20client%5Fid).%0A%20%20window.addEventListener('pagehide'%2C%20()%20%3D%3E%20%7B%0A%20%20%20%20let%20g%20%3D%20null%3B%0A%20%20%20%20if%20(current%20%26%26%20current.ranked%20%26%26%20current.score%20%3E%200)%20%7B%0A%20%20%20%20%20%20current.end%20%3D%20Date.now()%3B%0A%20%20%20%20%20%20current.duration%20%3D%20current.end%20-%20current.start%3B%0A%20%20%20%20%20%20g%20%3D%20toItem(current%2C%20%7B%20quit%3A%20true%2C%20unload%3A%20true%20%7D)%3B%0A%20%20%20%20%20%20enqueue(g)%3B%0A%20%20%20%20%7D%0A%20%20%20%20if%20(current)%20clearCurrent(current.id)%3B%0A%20%20%20%20current%20%3D%20null%3B%0A%20%20%20%20const%20q%20%3D%20queue().map(x%20%3D%3E%20Object.assign(x%2C%20%7B%20unload%3A%20true%20%7D))%3B%0A%20%20%20%20setQueue(q)%3B%0A%20%20%20%20const%20send%20%3D%20g%20%7C%7C%20q%5B0%5D%3B%0A%20%20%20%20if%20(send)%20%7B%0A%20%20%20%20%20%20rpc('submit%5Fgame'%2C%20submitArgs(send)%2C%20true).catch(()%20%3D%3E%20%7B%7D)%3B%0A%20%20%20%20%7D%0A%20%20%7D)%3B%0A%20%20%2F%2F%20Retour%20depuis%20le%20cache%20(bouton%20Pr%C3%A9c%C3%A9dent)%20%3A%20la%20partie%20affich%C3%A9e%20n'est%20plus%20suivie.%0A%20%20window.addEventListener('pageshow'%2C%20e%20%3D%3E%20%7B%20if%20(e.persisted)%20%7B%20sawIdle%20%3D%20false%3B%20curDoc%20%3D%20null%3B%20flush()%3B%20%7D%20%7D)%3B%0A%20%20window.addEventListener('online'%2C%20()%20%3D%3E%20flush())%3B%0A%20%20document.addEventListener('visibilitychange'%2C%20()%20%3D%3E%20%7B%20if%20(!document.hidden%20%26%26%20queue().length)%20flush()%3B%20%7D)%3B%0A%0A%20%20%2F%2F%20Rang%20avec%20ex%20%C3%A6quo%20(m%C3%AAme%20elo%20%3D%20m%C3%AAme%20rang)%2C%20comme%20le%20serveur.%0A%20%20const%20rankAt%20%3D%20i%20%3D%3E%201%20%2B%20board.filter(r%20%3D%3E%20%2Br.elo%20%3E%20%2Bboard%5Bi%5D.elo).length%3B%0A%20%20async%20function%20loadBoard()%20%7B%0A%20%20%20%20try%20%7B%0A%20%20%20%20%20%20const%20b%20%3D%20await%20rpc('get%5Fleaderboard')%3B%0A%20%20%20%20%20%20board%20%3D%20Array.isArray(b)%20%3F%20b.filter(r%20%3D%3E%20r%20%26%26%20typeof%20r.name%20%3D%3D%3D%20'string')%20%3A%20%5B%5D%3B%0A%20%20%20%20%20%20offline%20%3D%20false%3B%0A%20%20%20%20%20%20if%20(me)%20%7B%0A%20%20%20%20%20%20%20%20const%20i%20%3D%20board.findIndex(r%20%3D%3E%20sameName(r.name%2C%20me.name))%3B%0A%20%20%20%20%20%20%20%20if%20(i%20%3E%3D%200)%20%7B%20myElo%20%3D%20board%5Bi%5D.elo%3B%20myRank%20%3D%20rankAt(i)%3B%20store.set('elo'%2C%20myElo)%3B%20%7D%0A%20%20%20%20%20%20%7D%0A%20%20%20%20%7D%20catch%20(e)%20%7B%20if%20(e.network)%20offline%20%3D%20true%3B%20%2F*%20le%20panneau%20reste%20utilisable%20sans%20le%20classement%20*%2F%20%7D%0A%20%20%20%20render()%3B%0A%20%20%7D%0A%0A%20%20%2F%2F%20------------------------------------------------------------%20interface%20--%0A%20%20const%20host%20%3D%20document.createElement('div')%3B%0A%20%20host.id%20%3D%20'snake-ranked'%3B%0A%20%20host.style.cssText%20%3D%20'position%3Afixed%3Bz-index%3A2147483646%3Bright%3A12px%3Bbottom%3A12px%3B'%3B%0A%20%20%2F%2F%20Les%20touches%20tap%C3%A9es%20dans%20le%20panneau%20ne%20doivent%20pas%20piloter%20le%20jeu.%0A%20%20for%20(const%20t%20of%20%5B'keydown'%2C%20'keyup'%2C%20'keypress'%5D)%20host.addEventListener(t%2C%20e%20%3D%3E%20e.stopPropagation())%3B%0A%20%20const%20root%20%3D%20host.attachShadow(%7B%20mode%3A%20'open'%20%7D)%3B%0A%20%20root.innerHTML%20%3D%20%60%3Cstyle%3E%0A%20%20%20%20%3Ahost%7Ball%3Ainitial%7D%0A%20%20%20%20*%7Bbox-sizing%3Aborder-box%3Bfont-family%3ARoboto%2Csystem-ui%2C-apple-system%2C%22Segoe%20UI%22%2CArial%2Csans-serif%7D%0A%20%20%20%20.p%7Bwidth%3A260px%3Bmax-width%3Acalc(100vw%20-%2016px)%3Bmax-height%3Acalc(100vh%20-%2016px)%3Bdisplay%3Aflex%3Bflex-direction%3Acolumn%3B%0A%20%20%20%20%20%20%20background%3A%231f3d12%3Bcolor%3A%23f3f7ee%3Bborder-radius%3A12px%3Bbox-shadow%3A0%208px%2024px%20rgba(0%2C0%2C0%2C.35)%3Boverflow%3Ahidden%3B%0A%20%20%20%20%20%20%20font-size%3A13px%3Bline-height%3A1.35%7D%0A%20%20%20%20.h%7Ball%3Aunset%3Bbox-sizing%3Aborder-box%3Bdisplay%3Aflex%3Balign-items%3Acenter%3Bgap%3A8px%3Bwidth%3A100%25%3Bmin-height%3A38px%3Bpadding%3A6px%2010px%3B%0A%20%20%20%20%20%20%20background%3A%234a752c%3Bcolor%3A%23f3f7ee%3Bcursor%3Apointer%3Buser-select%3Anone%3B-webkit-tap-highlight-color%3Atransparent%7D%0A%20%20%20%20.h%3Afocus-visible%7Boutline%3A2px%20solid%20%23fff%3Boutline-offset%3A-2px%7D%0A%20%20%20%20.ttl%7Bflex%3A1%3Bmin-width%3A0%3Bfont-weight%3A700%3Bfont-size%3A14px%3Bwhite-space%3Anowrap%3Boverflow%3Ahidden%3Btext-overflow%3Aellipsis%7D%0A%20%20%20%20.dot%7Bwidth%3A10px%3Bheight%3A10px%3Bborder-radius%3A50%25%3Bflex%3Anone%3Bbackground%3A%239aa%7D%0A%20%20%20%20.dot.ok%7Bbackground%3A%23a7d948%7D.dot.bad%7Bbackground%3A%23ff7a66%7D.dot.warn%7Bbackground%3A%23f0b429%7D%0A%20%20%20%20.e%7Bfont-weight%3A700%3Bbackground%3A%23a7d948%3Bcolor%3A%231f3d12%3Bborder-radius%3A999px%3Bpadding%3A1px%208px%3Bwhite-space%3Anowrap%7D%0A%20%20%20%20.e.dn%7Bbackground%3A%23ff7a66%3Bcolor%3A%23fff%7D%0A%20%20%20%20.chev%7Bwidth%3A16px%3Btext-align%3Acenter%3Bcolor%3A%23d9eccb%3Bfont-size%3A12px%7D%0A%20%20%20%20.c%7Bpadding%3A10px%3Bdisplay%3Agrid%3Bgrid-template-columns%3Aminmax(0%2C1fr)%3Bgap%3A8px%3Boverflow%3Aauto%3Boverflow-wrap%3Aanywhere%7D%0A%20%20%20%20.min%20.c%7Bdisplay%3Anone%7D%0A%20%20%20%20.n%7Bmargin%3A8px%208px%200%3Bpadding%3A8px%2010px%3Bborder-radius%3A10px%3Bfont-weight%3A600%3Bfont-size%3A13px%7D%0A%20%20%20%20.n.ok%7Bbackground%3A%23a7d948%3Bcolor%3A%231f3d12%7D.n.bad%7Bbackground%3A%23e05a47%3Bcolor%3A%23fff%7D.n.warn%7Bbackground%3A%23f0b429%3Bcolor%3A%232b1d00%7D%0A%20%20%20%20.min%20.n%7Bmargin-bottom%3A8px%7D%0A%20%20%20%20.fl%7Bdisplay%3Aflex%3Balign-items%3Acenter%3Bgap%3A10px%7D%0A%20%20%20%20.fl%20.d%7Bfont-size%3A30px%3Bfont-weight%3A800%3Bline-height%3A1%7D%0A%20%20%20%20.fl%20.x%7Bfont-weight%3A500%3Bfont-size%3A12px%7D%0A%20%20%20%20.st%7Bpadding%3A7px%209px%3Bborder-radius%3A9px%3Bfont-size%3A12.5px%7D%0A%20%20%20%20.st%20b%7Bwhite-space%3Anowrap%7D%0A%20%20%20%20.ok%7Bbackground%3A%232f5a1b%7D.warn%7Bbackground%3A%237a5a10%7D.bad%7Bbackground%3A%237a2318%7D%0A%20%20%20%20.tip%7Bdisplay%3Ablock%3Bmargin-top%3A3px%3Bfont-size%3A11.5px%3Bopacity%3A.85%7D%0A%20%20%20%20.big%7Bdisplay%3Aflex%3Balign-items%3Abaseline%3Bgap%3A8px%7D%0A%20%20%20%20.big%20.v%7Bfont-size%3A28px%3Bfont-weight%3A700%3Bcolor%3A%23a7d948%3Bline-height%3A1.1%7D%0A%20%20%20%20.big%20.r%7Bcolor%3A%23cfe3bf%7D%0A%20%20%20%20form%7Bdisplay%3Agrid%3Bgap%3A7px%7D%0A%20%20%20%20label%7Bfont-size%3A12px%3Bcolor%3A%23cfe3bf%7D%0A%20%20%20%20input%7Bfont-size%3A16px%3Bpadding%3A8px%2010px%3Bborder-radius%3A8px%3Bborder%3A1px%20solid%20%236d9a4a%3Bbackground%3A%23102208%3Bcolor%3A%23fff%3Bwidth%3A100%25%7D%0A%20%20%20%20input%3Afocus%7Boutline%3A2px%20solid%20%23a7d948%7D%0A%20%20%20%20.btn%7Ball%3Aunset%3Bbox-sizing%3Aborder-box%3Bcursor%3Apointer%3Btext-align%3Acenter%3Bpadding%3A9px%3Bborder-radius%3A8px%3Bbackground%3A%23a7d948%3Bcolor%3A%231f3d12%3Bfont-weight%3A700%7D%0A%20%20%20%20.btn%3Afocus-visible%7Boutline%3A2px%20solid%20%23fff%7D%0A%20%20%20%20.btn%5Bdisabled%5D%7Bopacity%3A.6%3Bcursor%3Await%7D%0A%20%20%20%20.ft%7Bdisplay%3Aflex%3Bjustify-content%3Aspace-between%3Balign-items%3Acenter%3Bgap%3A8px%7D%0A%20%20%20%20.lnk%7Bcolor%3A%23a7d948%3Bfont-size%3A12px%3Btext-decoration%3Anone%7D%0A%20%20%20%20.lnk%3Ahover%7Btext-decoration%3Aunderline%7D%0A%20%20%20%20.sub%7Ball%3Aunset%3Bcursor%3Apointer%3Bcolor%3A%23cfe3bf%3Bfont-size%3A12px%3Btext-decoration%3Aunderline%7D%0A%20%20%20%20.sub%3Afocus-visible%7Boutline%3A2px%20solid%20%23fff%7D%0A%20%20%20%20.hint%7Bfont-size%3A11.5px%3Bcolor%3A%23cfe3bf%7D%0A%20%20%20%20ol%7Bmargin%3A0%3Bpadding%3A0%3Blist-style%3Anone%3Bdisplay%3Agrid%3Bgrid-template-columns%3Aminmax(0%2C1fr)%3Bgap%3A1px%7D%0A%20%20%20%20li%7Bdisplay%3Aflex%3Bgap%3A8px%3Bpadding%3A3px%206px%3Bborder-radius%3A6px%7D%0A%20%20%20%20li.me%7Bbackground%3A%232f5a1b%7D%0A%20%20%20%20li%20.i%7Bwidth%3A20px%3Bcolor%3A%23cfe3bf%7Dli%20.nm%7Bflex%3A1%3Bmin-width%3A0%3Boverflow%3Ahidden%3Btext-overflow%3Aellipsis%3Bwhite-space%3Anowrap%7Dli%20.el%7Bfont-weight%3A700%7D%0A%20%20%20%20%2F*%20mobile%20%3A%20barre%20en%20bas%20de%20l'%C3%A9cran%2C%20cibles%20tactiles%20de%2044%20px%20*%2F%0A%20%20%20%20.mob%7Bwidth%3A100vw%3Bmax-width%3A100vw%3Bmax-height%3A70vh%3Bborder-radius%3A12px%2012px%200%200%7D%0A%20%20%20%20.mob%20.h%7Bmin-height%3A48px%3Bpadding%3A6px%2014px%3Bfont-size%3A15px%7D%0A%20%20%20%20.mob%20.chev%7Bwidth%3A44px%3Bfont-size%3A14px%7D%0A%20%20%20%20.mob%20.btn%2C.mob%20input%7Bmin-height%3A44px%7D%0A%20%20%20%20.mob%20.sub%2C.mob%20.lnk%7Bdisplay%3Ainline-flex%3Balign-items%3Acenter%3Bmin-height%3A44px%3Bfont-size%3A14px%7D%0A%20%20%20%20%40media%20(pointer%3Acoarse)%7B.h%7Bmin-height%3A44px%7D.btn%2Cinput%7Bmin-height%3A44px%7D.sub%2C.lnk%7Bdisplay%3Ainline-flex%3Balign-items%3Acenter%3Bmin-height%3A44px%7D%7D%0A%20%20%3C%2Fstyle%3E%0A%20%20%3Cdiv%20class%3D%22p%22%20id%3D%22p%22%3E%3C%2Fdiv%3E%60%3B%0A%20%20const%20P%20%3D%20root.getElementById('p')%3B%0A%20%20let%20minimized%20%3D%20!!store.get('min'%2C%20false)%3B%0A%20%20let%20mobileOpen%20%3D%20false%3B%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%2F%2F%20mobile%20%3A%20barre%20repli%C3%A9e%20par%20d%C3%A9faut%0A%20%20let%20layoutMode%20%3D%20''%3B%0A%20%20let%20notice%20%3D%20null%3B%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%2F%2F%20%7B%20html%2C%20kind%2C%20until%20%7D%0A%20%20let%20noticeTimer%20%3D%200%3B%0A%20%20let%20lastHTML%20%3D%20''%3B%0A%20%20let%20configError%20%3D%20''%3B%0A%0A%20%20const%20esc%20%3D%20s%20%3D%3E%20String(s%20%3D%3D%20null%20%3F%20''%20%3A%20s).replace(%2F%5B%26%3C%3E%22'%5D%2Fg%2C%20c%20%3D%3E%20(%7B%20'%26'%3A%20'%26amp%3B'%2C%20'%3C'%3A%20'%26lt%3B'%2C%20'%3E'%3A%20'%26gt%3B'%2C%20'%22'%3A%20'%26quot%3B'%2C%20%22'%22%3A%20'%26%2339%3B'%20%7D%5Bc%5D))%3B%0A%20%20const%20int%20%3D%20v%20%3D%3E%20(v%20%3D%3D%20null%20%7C%7C%20v%20%3D%3D%3D%20''%20%7C%7C%20!isFinite(%2Bv)%20%3F%20null%20%3A%20Math.round(%2Bv))%3B%0A%20%20const%20num%20%3D%20v%20%3D%3E%20%7B%20const%20n%20%3D%20int(v)%3B%20return%20n%20%3D%3D%20null%20%3F%20'%E2%80%94'%20%3A%20String(n)%3B%20%7D%3B%0A%20%20const%20sign%20%3D%20n%20%3D%3E%20(n%20%3E%200%20%3F%20'%2B'%20%3A%20n%20%3C%200%20%3F%20'%E2%88%92'%20%3A%20'%C2%B1')%20%2B%20Math.abs(n)%3B%0A%20%20const%20ord%20%3D%20r%20%3D%3E%20(r%20%3D%3D%3D%201%20%3F%20'1%3Csup%3Eer%3C%2Fsup%3E'%20%3A%20esc(r)%20%2B%20'%3Csup%3Ee%3C%2Fsup%3E')%3B%0A%20%20const%20pommes%20%3D%20n%20%3D%3E%20n%20%2B%20'%20pomme'%20%2B%20(n%20%3E%201%20%3F%20's'%20%3A%20'')%3B%0A%20%20const%20isMobile%20%3D%20()%20%3D%3E%20window.innerWidth%20%3C%3D%20420%3B%0A%20%20const%20safeUrl%20%3D%20u%20%3D%3E%20(%2F%5Ehttps%3F%3A%5C%2F%5C%2F%2Fi.test(u%20%7C%7C%20'')%20%3F%20u%20%3A%20'')%3B%0A%0A%20%20function%20notify(text%2C%20kind%2C%20ms)%20%7B%20showNotice(esc(text)%2C%20kind%2C%20ms)%3B%20%7D%0A%20%20function%20showNotice(html%2C%20kind%2C%20ms)%20%7B%0A%20%20%20%20notice%20%3D%20%7B%20html%2C%20kind%3A%20kind%20%7C%7C%20'ok'%2C%20until%3A%20Date.now()%20%2B%20(ms%20%7C%7C%206000)%20%7D%3B%0A%20%20%20%20clearTimeout(noticeTimer)%3B%0A%20%20%20%20noticeTimer%20%3D%20setTimeout(()%20%3D%3E%20%7B%20notice%20%3D%20null%3B%20render()%3B%20%7D%2C%20(ms%20%7C%7C%206000)%20%2B%2050)%3B%0A%20%20%20%20render()%3B%0A%20%20%7D%0A%20%20function%20showResult(r%2C%20g)%20%7B%0A%20%20%20%20const%20d%20%3D%20int(r.delta)%20%7C%7C%200%2C%20sc%20%3D%20int(r.score)%20%7C%7C%200%2C%20elo%20%3D%20int(r.elo)%3B%0A%20%20%20%20const%20rk%20%3D%20int(r.rank)%3B%0A%20%20%20%20showNotice(%60%3Cdiv%20class%3D%22fl%22%3E%3Cspan%20class%3D%22d%22%3E%24%7Besc(sign(d))%7D%3C%2Fspan%3E%3Cspan%3E%24%7Besc(pommes(sc))%7D%24%7Bg.quit%20%3F%20'%20(partie%20quitt%C3%A9e)'%20%3A%20''%7D%3Cbr%3E%0A%20%20%20%20%20%20%3Cspan%20class%3D%22x%22%3E%24%7Belo%20%3D%3D%20null%20%3F%20''%20%3A%20esc(elo)%20%2B%20'%20elo'%7D%24%7Brk%20%3F%20'%20%C2%B7%20'%20%2B%20ord(rk)%20%3A%20''%7D%24%7Bd%20%3D%3D%3D%200%20%3F%20'%20%C2%B7%20elo%20inchang%C3%A9'%20%3A%20''%7D%3C%2Fspan%3E%3C%2Fspan%3E%3C%2Fdiv%3E%60%2C%0A%20%20%20%20%20%20d%20%3C%200%20%3F%20'bad'%20%3A%20d%20%3E%200%20%3F%20'ok'%20%3A%20'warn'%2C%206500)%3B%0A%20%20%7D%0A%0A%20%20function%20settingsHint(problems)%20%7B%0A%20%20%20%20return%20%60Choisis%20%3Cb%3E%24%7Bproblems.map(esc).join('%3C%2Fb%3E%20%2B%20%3Cb%3E')%7D%3C%2Fb%3E%20dans%20%E2%9A%99%EF%B8%8F%20avant%20de%20jouer.%60%3B%0A%20%20%7D%0A%0A%20%20function%20statusInfo()%20%7B%0A%20%20%20%20if%20(configError)%20return%20%7B%20kind%3A%20'bad'%2C%20html%3A%20esc(configError)%20%7D%3B%0A%20%20%20%20const%20pending%20%3D%20queue().length%3B%0A%20%20%20%20if%20(offline)%20%7B%0A%20%20%20%20%20%20return%20%7B%20kind%3A%20'warn'%2C%20html%3A%20%60Serveur%20injoignable%24%7Bpending%20%3F%20%60%20%E2%80%94%20%24%7Bpending%7D%20partie%24%7Bpending%20%3E%201%20%3F%20's'%20%3A%20''%7D%20en%20attente%2C%20renvoi%20automatique%60%20%3A%20''%7D.%60%20%7D%3B%0A%20%20%20%20%7D%0A%20%20%20%20if%20(current%20%26%26%20current.ranked)%20return%20%7B%20kind%3A%20'ok'%2C%20html%3A%20%60Partie%20class%C3%A9e%20en%20cours%20%C2%B7%20%3Cb%3E%24%7Besc(pommes(current.score))%7D%3C%2Fb%3E%60%20%7D%3B%0A%20%20%20%20if%20(current%20%26%26%20!me)%20return%20%7B%20kind%3A%20'bad'%2C%20html%3A%20'Partie%20non%20class%C3%A9e%20%3A%20tu%20n%5C'es%20pas%20connect%C3%A9.'%20%7D%3B%0A%20%20%20%20if%20(current)%20return%20%7B%20kind%3A%20'bad'%2C%20html%3A%20%60Partie%20non%20class%C3%A9e%20(mauvais%20r%C3%A9glages).%3Cspan%20class%3D%22tip%22%3EPour%20la%20prochaine%20%3A%20%24%7BsettingsHint(lastProblems)%7D%3C%2Fspan%3E%60%20%7D%3B%0A%20%20%20%20if%20(lastProblems.length)%20%7B%0A%20%20%20%20%20%20return%20%7B%20kind%3A%20'bad'%2C%20html%3A%20%60Pas%20class%C3%A9%20%3A%20%24%7BsettingsHint(lastProblems)%7D%3Cspan%20class%3D%22tip%22%3ELes%20r%C3%A9glages%20reviennent%20%C3%A0%20z%C3%A9ro%20%C3%A0%20chaque%20rechargement%20de%20la%20page.%3C%2Fspan%3E%60%20%7D%3B%0A%20%20%20%20%7D%0A%20%20%20%20if%20(!me)%20return%20%7B%20kind%3A%20'warn'%2C%20html%3A%20'R%C3%A9glages%20OK.%20Connecte-toi%20pour%20que%20tes%20parties%20comptent.'%20%7D%3B%0A%20%20%20%20return%20%7B%20kind%3A%20'ok'%2C%20html%3A%20'R%C3%A9glages%20OK%20%C2%B7%20tes%20parties%20comptent%20%E2%9C%94'%20%7D%3B%0A%20%20%7D%0A%0A%20%20function%20boardHTML()%20%7B%0A%20%20%20%20if%20(!board.length%20%7C%7C%20!me)%20return%20''%3B%0A%20%20%20%20const%20mine%20%3D%20board.findIndex(r%20%3D%3E%20sameName(r.name%2C%20me.name))%3B%0A%20%20%20%20const%20rows%20%3D%20board.slice(0%2C%205).map((r%2C%20i)%20%3D%3E%20%5Br%2C%20i%5D)%3B%0A%20%20%20%20if%20(mine%20%3E%3D%205)%20rows.push(%5Bboard%5Bmine%5D%2C%20mine%5D)%3B%0A%20%20%20%20return%20%60%3Col%3E%24%7Brows.map((%5Br%2C%20i%5D)%20%3D%3E%20%60%3Cli%20class%3D%22%24%7Bi%20%3D%3D%3D%20mine%20%3F%20'me'%20%3A%20''%7D%22%3E%3Cspan%20class%3D%22i%22%3E%24%7BrankAt(i)%7D%3C%2Fspan%3E%3Cspan%20class%3D%22nm%22%3E%24%7Besc(r.name)%7D%3C%2Fspan%3E%3Cspan%20class%3D%22el%22%3E%24%7Besc(num(r.elo))%7D%3C%2Fspan%3E%3C%2Fli%3E%60).join('')%7D%3C%2Fol%3E%60%3B%0A%20%20%7D%0A%0A%20%20function%20build()%20%7B%0A%20%20%20%20const%20st%20%3D%20statusInfo()%3B%0A%20%20%20%20const%20mob%20%3D%20layoutMode%20%3D%3D%3D%20'mobile'%3B%0A%20%20%20%20const%20min%20%3D%20mob%20%3F%20!mobileOpen%20%3A%20(minimized%20%7C%7C%20autoCompact())%3B%0A%20%20%20%20const%20elo%20%3D%20int(myElo)%3B%0A%20%20%20%20const%20flashDelta%20%3D%20notice%20%26%26%20%2Fclass%3D%22fl%22%2F.test(notice.html)%3B%0A%20%20%20%20let%20head%20%3D%20%60%3Cbutton%20class%3D%22h%22%20id%3D%22hd%22%20type%3D%22button%22%20aria-expanded%3D%22%24%7B!min%7D%22%20title%3D%22%24%7Bmin%20%3F%20'Afficher'%20%3A%20'R%C3%A9duire'%7D%20le%20panneau%22%3E%0A%20%20%20%20%20%20%20%20%3Cspan%20class%3D%22dot%20%24%7Bst.kind%7D%22%20aria-hidden%3D%22true%22%3E%3C%2Fspan%3E%0A%20%20%20%20%20%20%20%20%3Cspan%20class%3D%22ttl%22%3E%24%7Bme%20%3F%20esc(me.name)%20%3A%20'Snake%20Ranked'%7D%3C%2Fspan%3E%0A%20%20%20%20%20%20%20%20%24%7Bme%20%26%26%20elo%20!%3D%20null%20%26%26%20!flashDelta%20%3F%20%60%3Cspan%20class%3D%22e%22%3E%24%7Besc(elo)%7D%24%7BmyRank%20%3F%20'%20%C2%B7%20'%20%2B%20ord(myRank)%20%3A%20''%7D%3C%2Fspan%3E%60%20%3A%20''%7D%0A%20%20%20%20%20%20%20%20%3Cspan%20class%3D%22chev%22%20aria-hidden%3D%22true%22%3E%24%7Bmob%20%3F%20(min%20%3F%20'%E2%96%B2'%20%3A%20'%E2%96%BC')%20%3A%20(min%20%3F%20'%E2%96%B8'%20%3A%20'%E2%96%BE')%7D%3C%2Fspan%3E%3C%2Fbutton%3E%60%3B%0A%20%20%20%20const%20note%20%3D%20notice%20%26%26%20Date.now()%20%3C%20notice.until%20%3F%20%60%3Cdiv%20class%3D%22n%20%24%7Bnotice.kind%7D%22%20role%3D%22status%22%3E%24%7Bnotice.html%7D%3C%2Fdiv%3E%60%20%3A%20''%3B%0A%20%20%20%20let%20body%3B%0A%20%20%20%20if%20(!me)%20%7B%0A%20%20%20%20%20%20body%20%3D%20%60%3Cdiv%20class%3D%22st%20%24%7Bst.kind%7D%22%3E%24%7Bst.html%7D%3C%2Fdiv%3E%0A%20%20%20%20%20%20%20%20%3Cform%20id%3D%22f%22%20novalidate%3E%0A%20%20%20%20%20%20%20%20%20%20%3Cinput%20id%3D%22nm%22%20placeholder%3D%22Pseudo%22%20maxlength%3D%2220%22%20autocomplete%3D%22username%22%20autocapitalize%3D%22off%22%20spellcheck%3D%22false%22%20aria-label%3D%22Pseudo%22%3E%0A%20%20%20%20%20%20%20%20%20%20%3Cinput%20id%3D%22pin%22%20placeholder%3D%22Code%20secret%20(4%20caract%C3%A8res%20min.)%22%20type%3D%22password%22%20autocomplete%3D%22current-password%22%20aria-label%3D%22Code%20secret%22%3E%0A%20%20%20%20%20%20%20%20%20%20%3Cbutton%20class%3D%22btn%22%20type%3D%22submit%22%20id%3D%22go%22%3EJouer%20en%20ranked%3C%2Fbutton%3E%0A%20%20%20%20%20%20%20%20%20%20%3Cspan%20class%3D%22hint%22%3ENouveau%20pseudo%20%3D%20compte%20cr%C3%A9%C3%A9.%20Choisis%20un%20code%20rien%20qu'%C3%A0%20toi%20(pas%20ton%20code%20de%20carte%20ni%20un%20vrai%20mot%20de%20passe).%3C%2Fspan%3E%0A%20%20%20%20%20%20%20%20%3C%2Fform%3E%60%3B%0A%20%20%20%20%7D%20else%20%7B%0A%20%20%20%20%20%20body%20%3D%20%60%3Cdiv%20class%3D%22big%22%3E%3Cspan%20class%3D%22v%22%3E%24%7Besc(num(myElo))%7D%3C%2Fspan%3E%3Cspan%20class%3D%22r%22%3Eelo%24%7BmyRank%20%3F%20'%20%C2%B7%20'%20%2B%20ord(myRank)%20%3A%20''%7D%3C%2Fspan%3E%3C%2Fdiv%3E%0A%20%20%20%20%20%20%20%20%3Cdiv%20class%3D%22st%20%24%7Bst.kind%7D%22%3E%24%7Bst.html%7D%3C%2Fdiv%3E%0A%20%20%20%20%20%20%20%20%24%7BboardHTML()%7D%0A%20%20%20%20%20%20%20%20%3Cdiv%20class%3D%22ft%22%3E%0A%20%20%20%20%20%20%20%20%20%20%24%7BsafeUrl(CFG.leaderboardUrl)%20%3F%20%60%3Ca%20class%3D%22lnk%22%20href%3D%22%24%7Besc(safeUrl(CFG.leaderboardUrl))%7D%22%20target%3D%22%5Fblank%22%20rel%3D%22noopener%22%3EClassement%20complet%20%E2%86%97%3C%2Fa%3E%60%20%3A%20'%3Cspan%3E%3C%2Fspan%3E'%7D%0A%20%20%20%20%20%20%20%20%20%20%3Cbutton%20class%3D%22sub%22%20id%3D%22out%22%20type%3D%22button%22%3EChanger%20de%20joueur%3C%2Fbutton%3E%0A%20%20%20%20%20%20%20%20%3C%2Fdiv%3E%60%3B%0A%20%20%20%20%7D%0A%20%20%20%20return%20%7B%20cls%3A%20'p'%20%2B%20(min%20%3F%20'%20min'%20%3A%20'')%20%2B%20(mob%20%3F%20'%20mob'%20%3A%20'')%2C%20html%3A%20head%20%2B%20note%20%2B%20%60%3Cdiv%20class%3D%22c%22%3E%24%7Bbody%7D%3C%2Fdiv%3E%60%20%7D%3B%0A%20%20%7D%0A%0A%20%20function%20render()%20%7B%0A%20%20%20%20const%20%7B%20cls%2C%20html%20%7D%20%3D%20build()%3B%0A%20%20%20%20if%20(P.className%20!%3D%3D%20cls)%20P.className%20%3D%20cls%3B%0A%20%20%20%20if%20(html%20!%3D%3D%20lastHTML)%20%7B%0A%20%20%20%20%20%20%2F%2F%20Conserver%20la%20saisie%20en%20cours%20(le%20panneau%20est%20redessin%C3%A9%20quand%20l'%C3%A9tat%20du%20jeu%20change).%0A%20%20%20%20%20%20const%20saved%20%3D%20%7B%7D%3B%0A%20%20%20%20%20%20for%20(const%20id%20of%20%5B'nm'%2C%20'pin'%5D)%20%7B%20const%20el%20%3D%20root.getElementById(id)%3B%20if%20(el)%20saved%5Bid%5D%20%3D%20el.value%3B%20%7D%0A%20%20%20%20%20%20const%20act%20%3D%20root.activeElement%20%26%26%20root.activeElement.id%3B%0A%20%20%20%20%20%20const%20selS%20%3D%20act%20%26%26%20root.activeElement.selectionStart%2C%20selE%20%3D%20act%20%26%26%20root.activeElement.selectionEnd%3B%0A%20%20%20%20%20%20P.innerHTML%20%3D%20html%3B%20lastHTML%20%3D%20html%3B%0A%20%20%20%20%20%20for%20(const%20id%20in%20saved)%20%7B%20const%20el%20%3D%20root.getElementById(id)%3B%20if%20(el)%20el.value%20%3D%20saved%5Bid%5D%3B%20%7D%0A%20%20%20%20%20%20if%20(act)%20%7B%20const%20el%20%3D%20root.getElementById(act)%3B%20if%20(el)%20%7B%20el.focus(%7B%20preventScroll%3A%20true%20%7D)%3B%20try%20%7B%20if%20(selS%20!%3D%20null)%20el.setSelectionRange(selS%2C%20selE)%3B%20%7D%20catch%20(e)%20%7B%7D%20%7D%20%7D%0A%20%20%20%20%20%20bind()%3B%0A%20%20%20%20%7D%0A%20%20%20%20layout()%3B%0A%20%20%7D%0A%0A%20%20let%20loggingIn%20%3D%20false%3B%0A%20%20function%20logout()%20%7B%20me%20%3D%20null%3B%20myElo%20%3D%20null%3B%20myRank%20%3D%200%3B%20store.set('me'%2C%20null)%3B%20store.set('elo'%2C%20null)%3B%20%7D%0A%20%20function%20bind()%20%7B%0A%20%20%20%20root.getElementById('hd').onclick%20%3D%20()%20%3D%3E%20%7B%0A%20%20%20%20%20%20if%20(layoutMode%20%3D%3D%3D%20'mobile')%20mobileOpen%20%3D%20!mobileOpen%3B%0A%20%20%20%20%20%20else%20if%20(autoCompact())%20%7B%20compactOverride%20%3D%20true%3B%20minimized%20%3D%20false%3B%20store.set('min'%2C%20false)%3B%20%7D%0A%20%20%20%20%20%20else%20%7B%20minimized%20%3D%20!minimized%3B%20store.set('min'%2C%20minimized)%3B%20%7D%0A%20%20%20%20%20%20render()%3B%0A%20%20%20%20%7D%3B%0A%20%20%20%20const%20f%20%3D%20root.getElementById('f')%3B%0A%20%20%20%20if%20(f)%20%7B%0A%20%20%20%20%20%20if%20(loggingIn)%20%7B%20const%20b%20%3D%20root.getElementById('go')%3B%20b.disabled%20%3D%20true%3B%20b.textContent%20%3D%20'Connexion%E2%80%A6'%3B%20%7D%0A%20%20%20%20%20%20f.onsubmit%20%3D%20async%20ev%20%3D%3E%20%7B%0A%20%20%20%20%20%20%20%20ev.preventDefault()%3B%0A%20%20%20%20%20%20%20%20if%20(loggingIn)%20return%3B%0A%20%20%20%20%20%20%20%20const%20name%20%3D%20root.getElementById('nm').value.trim()%2C%20pin%20%3D%20root.getElementById('pin').value%3B%0A%20%20%20%20%20%20%20%20if%20(!%2F%5E%5BA-Za-z0-9%C3%80-%C3%96%C3%98-%C3%B6%C3%B8-%C3%BF%20%5F.-%5D%7B2%2C20%7D%24%2F.test(name))%20%7B%20notify('Pseudo%20%3A%202%20%C3%A0%2020%20caract%C3%A8res%20(lettres%2C%20chiffres%2C%20espace%2C%20%5F%20.%20-).'%2C%20'bad')%3B%20return%3B%20%7D%0A%20%20%20%20%20%20%20%20if%20(pin.length%20%3C%204)%20%7B%20notify('Le%20code%20secret%20doit%20faire%20au%20moins%204%20caract%C3%A8res.'%2C%20'bad')%3B%20return%3B%20%7D%0A%20%20%20%20%20%20%20%20loggingIn%20%3D%20true%3B%20lastHTML%20%3D%20''%3B%20render()%3B%0A%20%20%20%20%20%20%20%20try%20%7B%0A%20%20%20%20%20%20%20%20%20%20const%20r%20%3D%20await%20rpc('login'%2C%20%7B%20p%5Fname%3A%20name%2C%20p%5Fpin%3A%20pin%20%7D)%3B%0A%20%20%20%20%20%20%20%20%20%20if%20(!r%20%7C%7C%20typeof%20r.name%20!%3D%3D%20'string'%20%7C%7C%20typeof%20r.token%20!%3D%3D%20'string'%20%7C%7C%20!r.token)%20throw%20new%20Error('R%C3%A9ponse%20inattendue%20du%20serveur')%3B%0A%20%20%20%20%20%20%20%20%20%20me%20%3D%20%7B%20name%3A%20r.name%2C%20token%3A%20r.token%20%7D%3B%20myElo%20%3D%20int(r.elo)%3B%20myRank%20%3D%200%3B%20offline%20%3D%20false%3B%0A%20%20%20%20%20%20%20%20%20%20store.set('me'%2C%20me)%3B%20store.set('elo'%2C%20myElo)%3B%0A%20%20%20%20%20%20%20%20%20%20loggingIn%20%3D%20false%3B%0A%20%20%20%20%20%20%20%20%20%20notify(r.created%20%3F%20%60Bienvenue%20%24%7Br.name%7D%20!%20Tu%20d%C3%A9marres%20%C3%A0%20%24%7Bnum(r.elo)%7D%20elo.%60%20%3A%20%60Content%20de%20te%20revoir%2C%20%24%7Br.name%7D%20!%60%2C%20'ok')%3B%0A%20%20%20%20%20%20%20%20%20%20loadBoard()%3B%0A%20%20%20%20%20%20%20%20%7D%20catch%20(e)%20%7B%0A%20%20%20%20%20%20%20%20%20%20loggingIn%20%3D%20false%3B%0A%20%20%20%20%20%20%20%20%20%20notify(e.network%20%3F%20'Serveur%20injoignable.%20V%C3%A9rifie%20ta%20connexion%20et%20r%C3%A9essaie.'%20%3A%20e.message%2C%20'bad')%3B%0A%20%20%20%20%20%20%20%20%7D%0A%20%20%20%20%20%20%7D%3B%0A%20%20%20%20%7D%0A%20%20%20%20const%20out%20%3D%20root.getElementById('out')%3B%0A%20%20%20%20if%20(out)%20out.onclick%20%3D%20()%20%3D%3E%20%7B%20logout()%3B%20render()%3B%20%7D%3B%0A%20%20%7D%0A%0A%20%20%2F%2F%20Placement%20%3A%20%C3%A0%20droite%20du%20jeu%20s'il%20y%20a%20la%20place%2C%20sinon%20en%20bas%20%C3%A0%20droite%20(repli%C3%A9%20automatiquement%0A%20%20%2F%2F%20pendant%20une%20partie%20s'il%20chevauche%20le%20jeu)%2C%20et%20barre%20pleine%20largeur%20en%20bas%20sur%20mobile.%0A%20%20let%20compactOverride%20%3D%20false%3B%0A%20%20let%20gameRect%20%3D%20null%3B%0A%20%20function%20autoCompact()%20%7B%0A%20%20%20%20if%20(layoutMode%20!%3D%3D%20'corner'%20%7C%7C%20!current%20%7C%7C%20compactOverride%20%7C%7C%20!gameRect)%20return%20false%3B%0A%20%20%20%20const%20w%20%3D%20260%20%2B%2012%2C%20h%20%3D%20260%3B%20%2F%2F%20emprise%20approximative%20du%20panneau%20ouvert%0A%20%20%20%20return%20gameRect.right%20%3E%20window.innerWidth%20-%20w%20%26%26%20gameRect.bottom%20%3E%20window.innerHeight%20-%20h%3B%0A%20%20%7D%0A%20%20let%20lastHostCss%20%3D%20''%3B%0A%20%20function%20layout()%20%7B%0A%20%20%20%20const%20vw%20%3D%20window.innerWidth%2C%20vh%20%3D%20window.innerHeight%3B%0A%20%20%20%20const%20f%20%3D%20document.querySelector('%5Bjsname%3D%22A0kWCf%22%5D')%20%3F%20null%20%3A%20gameFrame()%3B%0A%20%20%20%20const%20r%20%3D%20f%20%3F%20f.getBoundingClientRect()%20%3A%20null%3B%0A%20%20%20%20gameRect%20%3D%20r%20%26%26%20r.width%20%3E%20100%20%3F%20r%20%3A%20null%3B%0A%20%20%20%20let%20mode%2C%20css%3B%0A%20%20%20%20if%20(isMobile())%20%7B%0A%20%20%20%20%20%20mode%20%3D%20'mobile'%3B%0A%20%20%20%20%20%20css%20%3D%20'position%3Afixed%3Bz-index%3A2147483646%3Bleft%3A0%3Bright%3A0%3Bbottom%3A0%3B'%3B%0A%20%20%20%20%7D%20else%20if%20(gameRect%20%26%26%20vw%20-%20gameRect.right%20%3E%3D%20260%20%2B%2028)%20%7B%0A%20%20%20%20%20%20mode%20%3D%20'side'%3B%0A%20%20%20%20%20%20const%20h%20%3D%20P.offsetHeight%20%7C%7C%20200%3B%0A%20%20%20%20%20%20const%20top%20%3D%20Math.max(8%2C%20Math.min(gameRect.top%2C%20vh%20-%20h%20-%208))%3B%0A%20%20%20%20%20%20css%20%3D%20%60position%3Afixed%3Bz-index%3A2147483646%3Bleft%3A%24%7BMath.round(gameRect.right%20%2B%2014)%7Dpx%3Btop%3A%24%7BMath.round(top)%7Dpx%3B%60%3B%0A%20%20%20%20%7D%20else%20%7B%0A%20%20%20%20%20%20mode%20%3D%20'corner'%3B%0A%20%20%20%20%20%20css%20%3D%20'position%3Afixed%3Bz-index%3A2147483646%3Bright%3A8px%3Bbottom%3A8px%3B'%3B%0A%20%20%20%20%7D%0A%20%20%20%20if%20(css%20!%3D%3D%20lastHostCss)%20%7B%20host.style.cssText%20%3D%20css%3B%20lastHostCss%20%3D%20css%3B%20%7D%0A%20%20%20%20if%20(mode%20!%3D%3D%20layoutMode)%20%7B%20layoutMode%20%3D%20mode%3B%20lastHTML%20%3D%20''%3B%20render()%3B%20%7D%0A%20%20%7D%0A%20%20let%20layoutQueued%20%3D%20false%3B%0A%20%20const%20queueLayout%20%3D%20()%20%3D%3E%20%7B%20if%20(!layoutQueued)%20%7B%20layoutQueued%20%3D%20true%3B%20requestAnimationFrame(()%20%3D%3E%20%7B%20layoutQueued%20%3D%20false%3B%20layout()%3B%20%7D)%3B%20%7D%20%7D%3B%0A%20%20window.addEventListener('resize'%2C%20()%20%3D%3E%20%7B%20lastHTML%20%3D%20''%3B%20render()%3B%20%7D%2C%20%7B%20passive%3A%20true%20%7D)%3B%0A%20%20window.addEventListener('scroll'%2C%20queueLayout%2C%20%7B%20passive%3A%20true%20%7D)%3B%0A%0A%20%20function%20mount()%20%7B%20if%20(!host.isConnected)%20(document.body%20%7C%7C%20document.documentElement).appendChild(host)%3B%20%7D%0A%20%20window.%5F%5FsnakeRanked%20%3D%20%7B%0A%20%20%20%20show()%20%7B%0A%20%20%20%20%20%20mount()%3B%0A%20%20%20%20%20%20if%20(layoutMode%20%3D%3D%3D%20'mobile')%20mobileOpen%20%3D%20true%3B%20else%20%7B%20minimized%20%3D%20false%3B%20store.set('min'%2C%20false)%3B%20compactOverride%20%3D%20true%3B%20%7D%0A%20%20%20%20%20%20lastHTML%20%3D%20''%3B%20render()%3B%0A%20%20%20%20%7D%2C%0A%20%20%7D%3B%0A%0A%20%20mount()%3B%0A%20%20if%20(!CFG.supabaseUrl%20%7C%7C%20%2FCOLLE%7CPASTE%2Fi.test(CFG.supabaseUrl))%20%7B%0A%20%20%20%20configError%20%3D%20'Config%20Supabase%20manquante%20(voir%20README)'%3B%0A%20%20%20%20render()%3B%20return%3B%0A%20%20%7D%0A%20%20render()%3B%0A%20%20let%20prevCurrent%20%3D%20null%3B%0A%20%20setInterval(()%20%3D%3E%20%7B%0A%20%20%20%20try%20%7B%20tick()%3B%20%7D%20catch%20(e)%20%7B%20%2F*%20ne%20jamais%20arr%C3%AAter%20la%20boucle%20*%2F%20%7D%0A%20%20%20%20if%20(!current%20%26%26%20prevCurrent)%20compactOverride%20%3D%20false%3B%20%2F%2F%20repli%20auto%20r%C3%A9arm%C3%A9%20pour%20la%20partie%20suivante%0A%20%20%20%20prevCurrent%20%3D%20current%3B%0A%20%20%20%20if%20(!host.isConnected)%20mount()%3B%20%2F%2F%20la%20page%20a%20remplac%C3%A9%20le%20body%0A%20%20%7D%2C%20TICK)%3B%0A%20%20setInterval(queueLayout%2C%201000)%3B%0A%20%20recoverOrphan()%3B%0A%20%20flush()%3B%0A%20%20setInterval(()%20%3D%3E%20%7B%20if%20(!current)%20loadBoard()%3B%20%7D%2C%2060000)%3B%0A%7D)()%3B%0A"};
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const num = v => { if (v === null || v === undefined || v === '' || typeof v === 'boolean') return null; const n = Number(v); return Number.isFinite(n) ? n : null; };
+const int = v => { const n = num(v); return n === null ? null : Math.round(n); };
+const sign = n => n > 0 ? '+' + n : n < 0 ? '−' + Math.abs(n) : '0';
+const cls = n => n > 0 ? 'up' : n < 0 ? 'down' : 'flat';
+const fmt1 = n => n === null ? '—' : n.toLocaleString('fr-FR', {maximumFractionDigits: 1});
+const plural = (n, w) => n + ' ' + w + (n > 1 ? 's' : '');
+const same = (a, b) => a != null && b != null && String(a).toLowerCase() === String(b).toLowerCase();
+const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+let board = [], feed = [], loadedOnce = false, busy = false, feedAll = false;
+const FEED_SHORT = 10;
+let selected = null, history = null, detailToken = 0, chartRO = null, chartW = 0;
+
+/* ---------- données ---------- */
+const list = (x, f) => Array.isArray(x) ? x.filter(o => o && typeof o === 'object').map(f) : [];
+const normPlayer = r => ({
+  name: String(r.name ?? '?'), elo: int(r.elo) ?? 0, games: int(r.games) ?? 0, best: int(r.best) ?? 0,
+  avg: num(r.avg_score), last: r.last_played || null, d24: int(r.delta_24h) ?? 0, lastDelta: int(r.last_delta)
+});
+// Rang avec ex æquo (même elo = même rang), comme le serveur.
+const rankOf = i => 1 + board.filter(x => x.elo > board[i].elo).length;
+const normGame = g => ({
+  name: String(g.name ?? '?'), score: int(g.score) ?? 0, delta: int(g.delta) ?? 0, elo: int(g.elo_after),
+  quit: g.quit === true || g.quit === 't' || g.quit === 'true', at: g.created_at || null, dur: int(g.duration_ms)
+});
+// Durée de partie lisible (« 1 min 05 ») : aide à repérer un score envoyé à la main.
+const durTxt = ms => ms == null || ms < 0 ? '' : ms < 60000 ? Math.round(ms / 1000) + ' s' : Math.floor(ms / 60000) + ' min ' + String(Math.round(ms % 60000 / 1000)).padStart(2, '0');
+
+async function rpc(fn, args){
+  const key = String(CFG.supabaseKey || '');
+  const headers = {'Content-Type': 'application/json', apikey: key};
+  if (/^eyJ/.test(key)) headers.Authorization = 'Bearer ' + key;
+  const r = await fetch(String(CFG.supabaseUrl || '').replace(/\/+$/, '') + '/rest/v1/rpc/' + fn, {method: 'POST', headers, body: JSON.stringify(args || {})});
+  if (!r.ok) throw new Error('HTTP ' + r.status);
+  return r.json();
+}
+
+/* ---------- dates ---------- */
+const when = ts => { if (!ts) return null; const d = new Date(ts); return isNaN(d) ? null : d; };
+function ago(ts){
+  const d = when(ts); if (!d) return '—';
+  const s = (Date.now() - d) / 1000;
+  if (s < 60) return 'à l’instant';
+  if (s < 3600) return 'il y a ' + Math.floor(s / 60) + ' min';
+  if (s < 86400) return 'il y a ' + Math.floor(s / 3600) + ' h';
+  if (s < 7 * 86400) return 'il y a ' + Math.floor(s / 86400) + ' j';
+  return d.toLocaleDateString('fr-FR', {day: 'numeric', month: 'short'});
+}
+const full = ts => { const d = when(ts); return d ? d.toLocaleString('fr-FR', {dateStyle: 'medium', timeStyle: 'short'}) : ''; };
+const timeTag = ts => `<time datetime="${esc(when(ts) ? when(ts).toISOString() : '')}" title="${esc(full(ts))}">${esc(ago(ts))}</time>`;
+
+/* ---------- liens d'installation ---------- */
+$('us').href = LINKS.userscript || '#';
+$('bm').href = LINKS.bookmarklet || '#';
+let toastTimer = 0;
+function toast(msg){
+  const t = $('toast'); t.textContent = msg; t.classList.add('on');
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('on'), 5000);
+}
+$('bm').addEventListener('click', e => {
+  e.preventDefault();
+  toast('Glisse ce bouton dans ta barre de favoris (pas besoin de cliquer ici). Sur téléphone, utilise « Copier le lien du favori ».');
+});
+$('bmcopy').addEventListener('click', async () => {
+  try {
+    if (!navigator.clipboard) throw new Error('no clipboard');
+    await navigator.clipboard.writeText(LINKS.bookmarklet || '');
+    $('bmtext').hidden = true;
+    toast('Copié ! Colle ce lien comme adresse d’un nouveau favori.');
+  } catch (e) {
+    const ta = $('bmtext');
+    ta.value = LINKS.bookmarklet || ''; ta.hidden = false; ta.focus(); ta.select();
+    toast('Copie automatique refusée : sélectionne le texte affiché et copie-le.');
+  }
+});
+
+/* ---------- barème ---------- */
+function delta(score){
+  if (score < 5) return 0; if (score < 10) return -10; if (score < 15) return -5; if (score < 20) return 0;
+  if (score < 25) return 10; if (score < 30) return 20; if (score < 35) return 40; return 50 + 10 * Math.floor((score - 35) / 5);
+}
+(function renderRules(){
+  const RULES = [[0,4],[5,9],[10,14],[15,19],[20,24],[25,29],[30,34],[35,39],[40,44],[45,49]];
+  const ds = RULES.map(([a]) => delta(a));
+  const lo = Math.min(0, ...ds), hi = Math.max(0, ...ds), span = hi - lo || 1, z = -lo / span * 100;
+  $('rules').style.setProperty('--z', z + '%');
+  $('rules').innerHTML = RULES.map(([a, b], i) => {
+    const d = ds[i], w = Math.abs(d) / span * 100;
+    const bar = d > 0 ? `<i class="bar pos" style="left:${z}%;width:${w}%"></i>`
+      : d < 0 ? `<i class="bar neg" style="right:${100 - z}%;width:${w}%"></i>`
+      : `<i class="bar nil" style="left:${z}%"></i>`;
+    return `<li class="rule"><span>${a}–${b}<span class="sr"> pommes :</span></span><span class="track" aria-hidden="true">${bar}</span><b class="${cls(d)}">${sign(d)}</b></li>`;
+  }).join('');
+  $('axis').innerHTML = `<span>pommes</span><span><i style="left:0">${sign(lo)}</i><i style="left:${z}%;transform:translateX(-50%)">0</i><i style="right:0">${sign(hi)}</i></span><b>elo</b>`;
+})();
+
+/* ---------- rendu ---------- */
+const errMsg = () => /COLLE|PASTE/i.test(String(CFG.supabaseUrl)) ? 'Config Supabase manquante (voir README).' : 'Connexion impossible.';
+
+// Re-render a container without losing keyboard focus on a player button.
+function keepFocus(container, render){
+  const a = document.activeElement;
+  const n = a && container.contains(a) && a.dataset ? a.dataset.n : undefined;
+  render();
+  if (n !== undefined) {
+    const t = [...container.querySelectorAll('button[data-n]')].find(b => b.dataset.n === n);
+    if (t) t.focus({preventScroll: true});
+  }
+}
+
+function renderPodium(){
+  const el = $('podium');
+  const top = board.slice(0, 3);
+  if (!top.length) {
+    el.innerHTML = loadedOnce ? '<p class="pod-empty">Aucun joueur pour l’instant. <a href="#join">Sois le premier à jouer !</a></p>' : '';
+    return;
+  }
+  const order = top.length === 3 ? [1, 0, 2] : top.length === 2 ? [1, 0] : [0];
+  const crown = '<svg class="crown" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="19" r="11" fill="#e7471d"/><path d="M16 9q3-6 9-5" stroke="#4a752c" stroke-width="3" fill="none" stroke-linecap="round"/><circle cx="12" cy="15" r="3" fill="#fff" opacity=".45"/></svg>';
+  el.innerHTML = order.map(i => {
+    const r = top[i], place = i + 1, rank = rankOf(i), pos = rank === 1 ? '1er' : rank + 'e';
+    const sub = r.games ? `record ${r.best} · ${plural(r.games, 'partie')}` : 'aucune partie';
+    return `<button type="button" class="pod p${place}" data-n="${esc(r.name)}" aria-label="${esc(pos + ' : ' + r.name + ', ' + r.elo + ' elo, ' + sub)}">${place === 1 ? crown : ''}<span class="pos">${pos}</span><span class="nm">${esc(r.name)}</span><span class="el">${r.elo}<small>elo</small></span><span class="sub">${esc(sub)}</span></button>`;
+  }).join('');
+}
+
+function renderTable(){
+  const tb = $('tb');
+  if (!board.length) {
+    tb.innerHTML = `<tr><td colspan="8" class="empty">${loadedOnce ? 'Aucun joueur pour l’instant. Lance une partie pour apparaître ici !' : esc(errMsg()) + ' <button type="button" class="btn ghost retry" id="retry">Réessayer</button>'}</td></tr>`;
+    return;
+  }
+  tb.innerHTML = board.map((r, i) => {
+    const sel = selected && same(selected, r.name);
+    return `<tr class="row${sel ? ' sel' : ''}" data-n="${esc(r.name)}">
+      <td class="rk">${rankOf(i) <= 3 ? `<b class="r${rankOf(i)}">${rankOf(i)}</b>` : rankOf(i)}</td>
+      <td class="who"><button type="button" class="nmb" data-n="${esc(r.name)}" aria-pressed="${sel ? 'true' : 'false'}" title="Voir l’historique de ${esc(r.name)}">${esc(r.name)}</button></td>
+      <td class="n elo">${r.elo}</td>
+      <td class="n ${cls(r.d24)}">${r.d24 ? sign(r.d24) : '·'}</td>
+      <td class="n hide-xs">${r.games}</td>
+      <td class="n">${r.games ? r.best : '—'}</td>
+      <td class="n hide-s">${fmt1(r.avg)}</td>
+      <td class="hide-s">${timeTag(r.last)}</td></tr>`;
+  }).join('');
+}
+
+function renderFeed(){
+  const el = $('feed');
+  if (!feed.length) {
+    $('feedmore').hidden = true;
+    el.innerHTML = `<li class="empty">${loadedOnce ? 'Pas encore de partie.' : esc(errMsg())}</li>`;
+    return;
+  }
+  const more = $('feedmore');
+  more.hidden = feed.length <= FEED_SHORT;
+  more.textContent = feedAll ? 'Afficher moins' : 'Afficher les ' + feed.length + ' dernières';
+  more.setAttribute('aria-expanded', String(feedAll));
+  el.innerHTML = (feedAll ? feed : feed.slice(0, FEED_SHORT)).map(g => `<li><span class="who"><button type="button" class="nmb" data-n="${esc(g.name)}">${esc(g.name)}</button> · ${plural(g.score, 'pomme')}${durTxt(g.dur) ? ' <span class="dur">en ' + esc(durTxt(g.dur)) + '</span>' : ''}${g.quit ? '<span class="q">quittée</span>' : ''}</span>
+    <span class="pill ${cls(g.delta)}" title="${g.elo !== null ? 'elo après : ' + g.elo : ''}">${sign(g.delta)}</span>${timeTag(g.at)}</li>`).join('');
+}
+
+function renderAll(){
+  keepFocus($('podium'), renderPodium);
+  keepFocus($('tb'), renderTable);
+  keepFocus($('feed'), renderFeed);
+}
+
+function setLive(ok){
+  const live = $('live');
+  live.className = 'live ' + (ok ? 'ok' : 'err');
+  $('livetxt').textContent = ok
+    ? 'Mis à jour à ' + new Date().toLocaleTimeString('fr-FR', {hour: '2-digit', minute: '2-digit'}) + ' · actualisation auto'
+    : errMsg() + (loadedOnce ? ' Données affichées possiblement anciennes.' : '') + ' Nouvel essai dans 30 s.';
+}
+
+/* ---------- fiche joueur ---------- */
+function openPlayer(name){
+  const d = $('detail');
+  const isNew = !same(selected, name) || d.hidden;
+  selected = name;
+  keepFocus($('tb'), renderTable);
+  if (isNew) {
+    history = null; chartW = 0;
+    if (chartRO) { chartRO.disconnect(); chartRO = null; }
+    d.innerHTML = `<div class="dhead"><h2 id="dname" tabindex="-1"></h2><button type="button" class="btn ghost" id="dclose">Fermer</button></div>
+      <dl class="stats" id="dstats"></dl>
+      <div class="chartbox" id="dchart"><p class="muted">Chargement de l’historique…</p></div>
+      <div id="dgames"></div>`;
+    d.hidden = false;
+    $('dclose').addEventListener('click', closePlayer);
+    renderStats();
+    d.scrollIntoView({behavior: reduced() ? 'auto' : 'smooth', block: 'start'});
+    $('dname').focus({preventScroll: true});
+  }
+  loadHistory();
+}
+
+function closePlayer(){
+  const name = selected;
+  selected = null; history = null; detailToken++;
+  if (chartRO) { chartRO.disconnect(); chartRO = null; }
+  const d = $('detail'); d.hidden = true; d.innerHTML = '';
+  renderTable();
+  const b = [...$('tb').querySelectorAll('button[data-n]')].find(x => same(x.dataset.n, name));
+  if (b) b.focus();
+}
+
+function renderStats(){
+  if (!selected || !$('dstats')) return;
+  const idx = board.findIndex(x => same(x.name, selected));
+  const r = board[idx];
+  const h = history || [];
+  const games = r ? r.games : h.length;
+  const best = r ? r.best : h.reduce((m, g) => Math.max(m, g.score), 0);
+  const elo = r ? r.elo : (h.length ? h[h.length - 1].elo ?? 0 : 0);
+  const avg = r ? r.avg : (h.length ? h.reduce((s, g) => s + g.score, 0) / h.length : null);
+  const last = r ? r.lastDelta : (h.length ? h[h.length - 1].delta : null);
+  $('dname').innerHTML = '<span class="dn">' + esc(r ? r.name : selected) + '</span>' + (idx >= 0 ? '<span class="rank">' + (rankOf(idx) === 1 ? '1er' : rankOf(idx) + 'e') + ' / ' + board.length + '</span>' : '');
+  const tile = (k, v, c) => `<div class="stat"><dt>${k}</dt><dd${c ? ` class="${c}"` : ''}>${v}</dd></div>`;
+  $('dstats').innerHTML = tile('Elo', elo)
+    + tile('24 h', r && r.d24 ? sign(r.d24) : '·', r ? cls(r.d24) : '')
+    + tile('Parties', games) + tile('Record', games ? best : '—') + tile('Moyenne', fmt1(avg))
+    + tile('Dernière', last === null || last === undefined ? '—' : sign(last), last ? cls(last) : '');
+}
+
+async function loadHistory(){
+  const token = ++detailToken, name = selected;
+  try {
+    const h = list(await rpc('get_player_history', {p_name: name}), normGame);
+    if (token !== detailToken || !same(selected, name)) return;
+    const changed = !history || history.length !== h.length || JSON.stringify(history) !== JSON.stringify(h);
+    history = h;
+    if (changed) renderHistory();
+    renderStats();
+  } catch (e) {
+    if (token !== detailToken || !$('dchart')) return;
+    if (!history) $('dchart').innerHTML = '<p class="muted">Impossible de charger l’historique. Nouvel essai à la prochaine actualisation.</p>';
+  }
+}
+
+function renderHistory(){
+  const box = $('dchart'); if (!box) return;
+  const h = history || [];
+  if (!h.length) {
+    if (chartRO) { chartRO.disconnect(); chartRO = null; }
+    box.innerHTML = '<p class="muted">Aucune partie jouée pour l’instant.</p>';
+    $('dgames').innerHTML = '';
+    return;
+  }
+  if (!$('chart')) box.innerHTML = '<svg id="chart" role="img"></svg>';
+  chartW = 0; drawChart();
+  if (!chartRO && typeof ResizeObserver === 'function') {
+    chartRO = new ResizeObserver(() => drawChart());
+    chartRO.observe(box);
+  }
+  const recent = h.slice(-10).reverse();
+  $('dgames').innerHTML = `<h3>Dernières parties</h3><ul class="dgames">${recent.map(g => `<li><span>${plural(g.score, 'pomme')}${g.quit ? '<span class="q">quittée</span>' : ''} · <b class="${cls(g.delta)}">${sign(g.delta)}</b>${g.elo !== null ? ' → ' + g.elo : ''}</span>${timeTag(g.at)}</li>`).join('')}</ul>`;
+}
+
+function niceStep(x){
+  const p = Math.pow(10, Math.floor(Math.log10(x))), f = x / p;
+  return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 5 ? 5 : 10) * p;
+}
+
+function drawChart(){
+  const svg = $('chart'), h = history;
+  if (!svg || !svg.isConnected || !h || !h.length) return;
+  const W = Math.round(svg.clientWidth), H = Math.round(svg.clientHeight) || 240;
+  if (!W || W === chartW) return;
+  chartW = W;
+  // Elo curve: start value then elo after each game (fills gaps with running sum).
+  // Historique complet (< 500 parties) : la courbe part de 0. Sinon, on la reconstruit.
+  const start = h.length < 500 || h[0].elo === null ? 0 : Math.max(0, h[0].elo - h[0].delta);
+  const vs = [start];
+  h.forEach(g => vs.push(g.elo !== null ? g.elo : vs[vs.length - 1] + g.delta));
+  let lo = Math.min(...vs), hi = Math.max(...vs);
+  const step = niceStep(Math.max(10, (hi - lo) / 4));
+  lo = Math.floor(lo / step) * step; hi = Math.ceil(hi / step) * step;
+  if (hi === lo) { lo -= step; hi += step; }
+  const L = 46, R = 18, T = 14, B = 26, n = vs.length;
+  const x = i => L + (W - L - R) * (n < 2 ? .5 : i / (n - 1));
+  const y = v => T + (H - T - B) * (1 - (v - lo) / (hi - lo));
+  let out = '';
+  for (let t = lo; t <= hi + 1e-9; t += step) out += `<line class="c-grid" x1="${L}" x2="${W - R}" y1="${y(t)}" y2="${y(t)}"/><text class="c-tick" x="${L - 8}" y="${y(t) + 4}" text-anchor="end">${t}</text>`;
+  if (start >= lo && start <= hi) out += `<line class="c-base" x1="${L}" x2="${W - R}" y1="${y(start)}" y2="${y(start)}"/>`;
+  const line = vs.map((v, i) => (i ? 'L' : 'M') + x(i).toFixed(1) + ' ' + y(v).toFixed(1)).join(' ');
+  out += `<path class="c-area" d="${line} L${x(n - 1).toFixed(1)} ${y(lo)} L${x(0).toFixed(1)} ${y(lo)} Z"/><path class="c-line" d="${line}"/>`;
+  if (n <= 80) {
+    const r = W < 480 ? 3 : 4;
+    out += h.map((g, i) => `<circle class="${g.delta > 0 ? 'c-pos' : g.delta < 0 ? 'c-neg' : 'c-nil'}" cx="${x(i + 1).toFixed(1)}" cy="${y(vs[i + 1]).toFixed(1)}" r="${r}"><title>${esc(plural(g.score, 'pomme') + ' · ' + sign(g.delta) + ' → ' + vs[i + 1] + (g.at ? ' · ' + full(g.at) : ''))}</title></circle>`).join('');
+  }
+  const lx = x(n - 1), ly = y(vs[n - 1]);
+  out += `<circle class="c-last" cx="${lx}" cy="${ly}" r="6"/><text class="c-lab" x="${lx - 10}" y="${ly < T + 22 ? ly + 22 : ly - 12}" text-anchor="end">${vs[n - 1]}</text>`;
+  const d0 = when(h[0].at), d1 = when(h[h.length - 1].at), df = d => d.toLocaleDateString('fr-FR', {day: 'numeric', month: 'short'});
+  out += `<text class="c-tick" x="${L}" y="${H - 6}">${d0 ? esc(df(d0)) : 'début'}</text><text class="c-tick" x="${W - R}" y="${H - 6}" text-anchor="end">${esc(plural(h.length, 'partie'))}${d1 ? ' · ' + esc(df(d1)) : ''}</text>`;
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  svg.setAttribute('aria-label', `Évolution de l’elo : de ${start} à ${vs[n - 1]} en ${plural(h.length, 'partie')}`);
+  svg.innerHTML = out;
+}
+
+/* ---------- interactions ---------- */
+function bindOpen(container){
+  container.addEventListener('click', e => {
+    if (e.target.closest('#retry')) { refresh(); return; }
+    const t = e.target.closest('[data-n]');
+    if (t && container.contains(t)) openPlayer(t.dataset.n);
+  });
+}
+$('feedmore').addEventListener('click', () => { feedAll = !feedAll; renderFeed(); });
+bindOpen($('podium')); bindOpen($('tb')); bindOpen($('feed'));
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && selected) closePlayer(); });
+
+/* ---------- actualisation ---------- */
+async function refresh(){
+  if (busy) return; busy = true;
+  try {
+    const [b, g] = await Promise.all([rpc('get_leaderboard'), rpc('get_recent_games', {p_limit: 30})]);
+    board = list(b, normPlayer); feed = list(g, normGame); loadedOnce = true;
+    renderAll();
+    setLive(true);
+    if (selected) { renderStats(); loadHistory(); }
+  } catch (e) {
+    if (!loadedOnce) renderAll();
+    setLive(false);
+  } finally { busy = false; }
+}
+refresh();
+setInterval(() => { if (!document.hidden) refresh(); }, 30000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
+}
+</script>
+</body>
+</html>
