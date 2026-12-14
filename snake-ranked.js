@@ -10,7 +10,7 @@
   if (document.getElementById('snake-ranked')) return; // déjà présent (autre contexte JS)
   window.__snakeRanked = { show() {} };
 
-  const CFG = {"version":"2026.12.14.1315","supabaseUrl":"https://bdxqjoligrjxuetmuity.supabase.co","supabaseKey":"sb_publishable_jameVWU3eZniDF9UV5Ey9A_-fhZD4jO","leaderboardUrl":"https://maximemrn1.github.io/snake-ranked/","rules":{"mode":1,"size":1,"count":0,"speed":0}};
+  const CFG = {"version":"2026.12.14.1330","supabaseUrl":"https://bdxqjoligrjxuetmuity.supabase.co","supabaseKey":"sb_publishable_jameVWU3eZniDF9UV5Ey9A_-fhZD4jO","leaderboardUrl":"https://maximemrn1.github.io/snake-ranked/","rules":{"mode":1,"size":1,"count":0,"speed":0}};
   const LS = 'snakeRanked.';
   const ROWS = { mode: 'trophy', size: 'size', count: 'count', speed: 'speed' };
   const LABELS = {
@@ -56,7 +56,8 @@
       // Refus définitif : HTTP 4xx ou exception levée par nos fonctions SQL (code P0xxx, même en 500).
       // Exceptions : limitations temporaires (« d'affilée », « Trop de codes faux ») → on réessaie plus tard.
       err.rateLimit = /affil|trop de codes faux/i.test(msg);
-      err.retry = err.rateLimit || !((res.status >= 400 && res.status < 500) || /^P0/.test(String(err.code || '')));
+      // Fonction absente côté serveur (PGRST202 : base pas encore mise à jour) : on garde la partie.
+      err.retry = err.rateLimit || err.code === 'PGRST202' || !((res.status >= 400 && res.status < 500) || /^P0/.test(String(err.code || '')));
       throw err;
     }
     return body;
@@ -108,6 +109,11 @@
   if (me && (typeof me.name !== 'string' || typeof me.token !== 'string' || !me.token)) { me = null; store.set('me', null); store.set('elo', null); }
   let myElo = store.get('elo', null);
   let myRank = 0;
+  let myPlaytime = null;                   // temps de jeu total (ms), toutes parties
+  // 'ranked' (classé) ou 'practice' (entraînement : rien ne change l'elo, n'importe quels réglages).
+  let mode = store.get('mode', 'ranked') === 'practice' ? 'practice' : 'ranked';
+  const MIN_MS = 1000;                     // une partie de moins d'1 s (fausse manip) n'est pas envoyée
+  const worthSending = g => (+g.score > 0) || (+g.duration || 0) >= MIN_MS;
   let current = null;                      // partie en cours
   let lastProblems = [];
   let board = [];
@@ -127,7 +133,7 @@
   { const c = store.get('current', null); if (c && !c.token) store.set('current', null); }
 
   function saveCurrent() {
-    if (!current || !current.ranked) return;
+    if (!current || !current.send) return;
     lastSave = Date.now();
     current.beat = lastSave;
     current.duration = lastSave - current.start;
@@ -137,12 +143,13 @@
     const c = store.get('current', null);
     if (c && (!id || c.id === id)) store.set('current', null);
   }
-  const toItem = (g, extra) => Object.assign({ id: g.id, name: g.name, token: g.token, score: g.score, duration: g.duration, quit: !!g.quit, at: g.start, end: g.end || Date.now() }, extra || {});
+  const toItem = (g, extra) => Object.assign({ id: g.id, name: g.name, token: g.token, score: g.score, duration: g.duration, quit: !!g.quit, at: g.start, end: g.end || Date.now(), ranked: g.ranked !== false, wanted: g.wanted || 'ranked' }, extra || {});
   const submitArgs = g => ({
     p_token: g.token, p_score: g.score, p_client_id: g.id, p_quit: !!g.quit,
     p_duration_ms: Math.max(0, Math.round(+g.duration || 0)), // obligatoire dès que score > 0
     // Partie restée en attente (hors ligne) : le serveur la date de sa fin réelle.
     p_ended_ago_ms: Math.max(0, Math.min(7 * 86400000, Date.now() - (+g.end || Date.now()))),
+    p_ranked: g.ranked !== false,          // false = entraînement (anciennes parties : classées)
   });
 
   // Partie interrompue lors d'une visite précédente (onglet fermé, rechargé, plantage) : elle compte
@@ -153,7 +160,9 @@
     if (!o || !o.id || o.tab === TAB) return;
     if (o.beat && Date.now() - o.beat < 3000) { setTimeout(recoverOrphan, 3500); return; }
     store.set('current', null);
-    if (!o.token || !(o.score > 0)) return;
+    if (!o.token) return;
+    o.duration = o.duration || (o.beat ? o.beat - o.start : 0);
+    if (!worthSending(o)) return;
     enqueue(toItem(o, { quit: true, duration: o.duration || (o.beat ? o.beat - o.start : null), end: o.beat || o.start, unload: true }));
     flush();
   }
@@ -209,14 +218,15 @@
     const g = current; current = null;
     if (!g) return;
     clearCurrent(g.id);
-    if (!g.ranked) {
-      if (g.score > 0) notify(me ? 'Partie non classée : mauvais réglages.' : 'Partie non classée : connecte-toi.', 'warn');
+    if (!g.send) {
+      if (g.score > 0) notify('Partie non comptée : connecte-toi.', 'warn');
       return;
     }
-    if (g.score <= 0) return; // 0 pomme : 0 elo, rien à envoyer
     g.end = Date.now();
     g.duration = g.end - g.start;
     g.quit = !!quit;
+    // Toutes les parties comptent dans le temps de jeu (même à 0 pomme), sauf les fausses manips.
+    if (!worthSending(g)) return;
     enqueue(toItem(g));
     flush();
   }
@@ -224,8 +234,10 @@
   function startGame(doc) {
     const s = readSettings(doc);
     const problems = settingsProblems(s);
-    current = { id: uid(), tab: TAB, start: Date.now(), score: 0, settings: s,
-                ranked: !!me && !problems.length, name: me && me.name, token: me && me.token };
+    // Classée seulement en mode classé avec les bons réglages ; sinon comptée en entraînement.
+    current = { id: uid(), tab: TAB, start: Date.now(), score: 0, settings: s, send: !!me,
+                ranked: mode === 'ranked' && !problems.length, wanted: mode,
+                name: me && me.name, token: me && me.token };
     lastProblems = problems;
     saveCurrent();
     render();
@@ -300,11 +312,10 @@
   // pour être renvoyée à la prochaine visite si l'envoi a échoué (sans doublon grâce à client_id).
   window.addEventListener('pagehide', () => {
     let g = null;
-    if (current && current.ranked && current.score > 0) {
+    if (current && current.send) {
       current.end = Date.now();
       current.duration = current.end - current.start;
-      g = toItem(current, { quit: true, unload: true });
-      enqueue(g);
+      if (worthSending(current)) { g = toItem(current, { quit: true, unload: true }); enqueue(g); }
     }
     if (current) clearCurrent(current.id);
     current = null;
@@ -329,7 +340,7 @@
       offline = false;
       if (me) {
         const i = board.findIndex(r => sameName(r.name, me.name));
-        if (i >= 0) { myElo = board[i].elo; myRank = rankAt(i); store.set('elo', myElo); }
+        if (i >= 0) { myElo = board[i].elo; myRank = rankAt(i); myPlaytime = int(board[i].playtime_ms); store.set('elo', myElo); }
       }
     } catch (e) { if (e.network) offline = true; /* le panneau reste utilisable sans le classement */ }
     render();
@@ -367,7 +378,15 @@
     .fl .x{font-weight:500;font-size:12px}
     .st{padding:7px 9px;border-radius:9px;font-size:12.5px}
     .st b{white-space:nowrap}
-    .ok{background:#2f5a1b}.warn{background:#7a5a10}.bad{background:#7a2318}
+    .ok{background:#2f5a1b}.warn{background:#7a5a10}.bad{background:#7a2318}.info{background:#24407a}
+    .dot.info{background:#7aa7ff}.n.info{background:#4e7cf6;color:#fff}
+    .pt{font-size:12.5px;color:#cfe3bf;margin-top:-4px}
+    .mode{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:3px;border-radius:10px;background:#102208}
+    .mode button{all:unset;box-sizing:border-box;text-align:center;padding:6px 4px;border-radius:8px;cursor:pointer;font-weight:600;font-size:12.5px;color:#cfe3bf}
+    .mode button[aria-pressed="true"]{background:#a7d948;color:#1f3d12}
+    .mode button#m-practice[aria-pressed="true"]{background:#4e7cf6;color:#fff}
+    .mode button:focus-visible{outline:2px solid #fff}
+    .mob .mode button{min-height:44px}
     .tip{display:block;margin-top:3px;font-size:11.5px;opacity:.85}
     .big{display:flex;align-items:baseline;gap:8px}
     .big .v{font-size:28px;font-weight:700;color:#a7d948;line-height:1.1}
@@ -412,6 +431,11 @@
   const int = v => (v == null || v === '' || !isFinite(+v) ? null : Math.round(+v));
   const num = v => { const n = int(v); return n == null ? '—' : String(n); };
   const sign = n => (n > 0 ? '+' : n < 0 ? '−' : '±') + Math.abs(n);
+  // Durée lisible : « 45 s », « 3 min 05 », « 2 h 14 min ».
+  const dur = ms => { ms = Math.max(0, +ms || 0); const s = Math.round(ms / 1000);
+    if (s < 60) return s + ' s'; const m = Math.floor(s / 60);
+    if (m < 60) return m + ' min ' + String(s % 60).padStart(2, '0');
+    return Math.floor(m / 60) + ' h ' + String(m % 60).padStart(2, '0') + ' min'; };
   const ord = r => (r === 1 ? '1<sup>er</sup>' : esc(r) + '<sup>e</sup>');
   const pommes = n => n + ' pomme' + (n > 1 ? 's' : '');
   const isMobile = () => window.innerWidth <= 420;
@@ -426,6 +450,12 @@
   }
   function showResult(r, g) {
     const d = int(r.delta) || 0, sc = int(r.score) || 0, elo = int(r.elo);
+    if (r.ranked === false) {
+      const why = g.wanted === 'ranked' ? ' (mauvais réglages)' : '';
+      showNotice(`<div class="fl"><span class="d">${esc(pommes(sc))}</span><span>Entraînement${why}<br><span class="x">en ${esc(dur(g.duration))} · elo inchangé</span></span></div>`, 'info', 5000);
+      return;
+    }
+    if (sc === 0 && d === 0) return; // 0 pomme : rien à dire, la durée est comptée
     const rk = int(r.rank);
     showNotice(`<div class="fl"><span class="d">${esc(sign(d))}</span><span>${esc(pommes(sc))}${g.quit ? ' (partie quittée)' : ''}<br>
       <span class="x">${elo == null ? '' : esc(elo) + ' elo'}${rk ? ' · ' + ord(rk) : ''}${d === 0 ? ' · elo inchangé' : ''}</span></span></div>`,
@@ -443,8 +473,10 @@
       return { kind: 'warn', html: `Serveur injoignable${pending ? ` — ${pending} partie${pending > 1 ? 's' : ''} en attente, renvoi automatique` : ''}.` };
     }
     if (current && current.ranked) return { kind: 'ok', html: `Partie classée en cours · <b>${esc(pommes(current.score))}</b>` };
-    if (current && !me) return { kind: 'bad', html: 'Partie non classée : tu n\'es pas connecté.' };
-    if (current) return { kind: 'bad', html: `Partie non classée (mauvais réglages).<span class="tip">Pour la prochaine : ${settingsHint(lastProblems)}</span>` };
+    if (current && !me) return { kind: 'bad', html: 'Partie non comptée : tu n\'es pas connecté.' };
+    if (current && current.wanted === 'practice') return { kind: 'info', html: `Entraînement en cours · <b>${esc(pommes(current.score))}</b>` };
+    if (current) return { kind: 'bad', html: `Partie non classée (mauvais réglages), comptée en entraînement.<span class="tip">Pour la prochaine : ${settingsHint(lastProblems)}</span>` };
+    if (me && mode === 'practice') return { kind: 'info', html: 'Mode entraînement : joue avec les réglages que tu veux, ton elo ne bouge pas.<span class="tip">Ton temps de jeu est quand même compté.</span>' };
     if (lastProblems.length) {
       return { kind: 'bad', html: `Pas classé : ${settingsHint(lastProblems)}<span class="tip">Les réglages reviennent à zéro à chaque rechargement de la page.</span>` };
     }
@@ -483,6 +515,11 @@
         </form>`;
     } else {
       body = `<div class="big"><span class="v">${esc(num(myElo))}</span><span class="r">elo${myRank ? ' · ' + ord(myRank) : ''}</span></div>
+        ${myPlaytime ? `<div class="pt">⏱ ${esc(dur(myPlaytime))} de jeu au total</div>` : ''}
+        <div class="mode" role="group" aria-label="Mode de jeu">
+          <button type="button" id="m-ranked" aria-pressed="${mode === 'ranked'}">Classé</button>
+          <button type="button" id="m-practice" aria-pressed="${mode === 'practice'}">Entraînement</button>
+        </div>
         <div class="st ${st.kind}">${st.html}</div>
         ${boardHTML()}
         <div class="ft">
@@ -546,6 +583,13 @@
     }
     const out = root.getElementById('out');
     if (out) out.onclick = () => { logout(); render(); };
+    for (const m of ['ranked', 'practice']) {
+      const b = root.getElementById('m-' + m);
+      if (b) b.onclick = () => {
+        mode = m; store.set('mode', m);
+        notify(m === 'practice' ? 'Mode entraînement : les prochaines parties ne changent pas ton elo.' : 'Mode classé : les prochaines parties comptent pour l\'elo.', m === 'practice' ? 'info' : 'ok', 4000);
+      };
+    }
   }
 
   // Placement : à droite du jeu s'il y a la place, sinon en bas à droite (replié automatiquement

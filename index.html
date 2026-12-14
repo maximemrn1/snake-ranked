@@ -200,6 +200,10 @@ code{overflow-wrap:anywhere}
   *,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
 }
 .dur{display:block;color:var(--mute);font-size:13px;white-space:nowrap}
+/* Colonnes secondaires masquées selon la place réelle du tableau (pas seulement l’écran). */
+.tw{container:tw/inline-size}
+@container tw (max-width:600px){.hide-s{display:none}}
+@container tw (max-width:400px){.hide-xs{display:none}}
 </style>
 </head>
 <body>
@@ -229,11 +233,11 @@ code{overflow-wrap:anywhere}
     <section id="detail" aria-labelledby="dname" hidden></section>
     <section aria-labelledby="h-board">
       <h2 id="h-board">Classement</h2>
-      <div class="scroll">
+      <div class="scroll tw">
         <table class="tbl">
           <caption class="sr">Classement elo, cliquer sur un joueur pour voir son historique</caption>
-          <thead><tr><th scope="col">#</th><th scope="col">Joueur</th><th scope="col" class="n">Elo</th><th scope="col" class="n" title="Variation sur 24 heures">24 h</th><th scope="col" class="n hide-xs">Parties</th><th scope="col" class="n">Record</th><th scope="col" class="n hide-s">Moyenne</th><th scope="col" class="hide-s">Dernière partie</th></tr></thead>
-          <tbody id="tb"><tr><td colspan="8" class="empty">Chargement…</td></tr></tbody>
+          <thead><tr><th scope="col">#</th><th scope="col">Joueur</th><th scope="col" class="n">Elo</th><th scope="col" class="n" title="Variation sur 24 heures">24 h</th><th scope="col" class="n hide-xs">Parties</th><th scope="col" class="n">Record</th><th scope="col" class="n hide-s">Moyenne</th><th scope="col" class="n hide-xs" title="Temps de jeu total, entraînement compris">Temps de jeu</th><th scope="col" class="hide-s">Dernière partie</th></tr></thead>
+          <tbody id="tb"><tr><td colspan="9" class="empty">Chargement…</td></tr></tbody>
         </table>
       </div>
     </section>
@@ -263,6 +267,7 @@ code{overflow-wrap:anywhere}
           </li>
           <li>Ouvre <a href="https://www.snake.fr/jeux/google-snake" target="_blank" rel="noopener">snake.fr/jeux/google-snake</a> et connecte-toi dans le panneau vert (pseudo + code secret).</li>
           <li>Dans les réglages ⚙️ du jeu, choisis <b>Murs</b> + <b>Petit terrain</b>, 1 pomme, vitesse normale. Joue : chaque partie est enregistrée automatiquement.</li>
+          <li>Pour t’entraîner sans risquer ton elo, clique sur <b>Entraînement</b> dans le panneau vert : tous les réglages sont permis, et ton temps de jeu est quand même compté. Reviens sur <b>Classé</b> pour les vraies parties.</li>
         </ol>
       </section>
     </div>
@@ -273,7 +278,7 @@ code{overflow-wrap:anywhere}
 
 <script>
 {
-const CFG = {"version":"2026.12.14.1315","supabaseUrl":"https://bdxqjoligrjxuetmuity.supabase.co","supabaseKey":"sb_publishable_jameVWU3eZniDF9UV5Ey9A_-fhZD4jO","leaderboardUrl":"https://maximemrn1.github.io/snake-ranked/","rules":{"mode":1,"size":1,"count":0,"speed":0}};
+const CFG = {"version":"2026.12.14.1330","supabaseUrl":"https://bdxqjoligrjxuetmuity.supabase.co","supabaseKey":"sb_publishable_jameVWU3eZniDF9UV5Ey9A_-fhZD4jO","leaderboardUrl":"https://maximemrn1.github.io/snake-ranked/","rules":{"mode":1,"size":1,"count":0,"speed":0}};
 const LINKS = {"userscript":"snake-ranked.user.js","bookmarklet":"javascript:(()=>{const s=document.createElement('script');s.src=\"https://maximemrn1.github.io/snake-ranked/snake-ranked.js\"+'?t='+Date.now();document.body.appendChild(s)})()"};
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -294,8 +299,11 @@ let selected = null, history = null, detailToken = 0, chartRO = null, chartW = 0
 const list = (x, f) => Array.isArray(x) ? x.filter(o => o && typeof o === 'object').map(f) : [];
 const normPlayer = r => ({
   name: String(r.name ?? '?'), elo: int(r.elo) ?? 1000, games: int(r.games) ?? 0, best: int(r.best) ?? 0,
-  avg: num(r.avg_score), last: r.last_played || null, d24: int(r.delta_24h) ?? 0, lastDelta: int(r.last_delta)
+  avg: num(r.avg_score), last: r.last_played || null, d24: int(r.delta_24h) ?? 0, lastDelta: int(r.last_delta),
+  play: int(r.playtime_ms) ?? 0, practice: int(r.practice_games) ?? 0
 });
+// Temps de jeu total : « 45 min », « 3 h 12 ».
+const playTxt = ms => { const m = Math.round((ms || 0) / 60000); return !ms ? '—' : m < 1 ? '< 1 min' : m < 60 ? m + ' min' : Math.floor(m / 60) + ' h ' + String(m % 60).padStart(2, '0'); };
 // Rang avec ex æquo (même elo = même rang), comme le serveur.
 const rankOf = i => 1 + board.filter(x => x.elo > board[i].elo).length;
 const normGame = g => ({
@@ -406,7 +414,7 @@ function renderPodium(){
 function renderTable(){
   const tb = $('tb');
   if (!board.length) {
-    tb.innerHTML = `<tr><td colspan="8" class="empty">${loadedOnce ? 'Aucun joueur pour l’instant. Lance une partie pour apparaître ici !' : esc(errMsg()) + ' <button type="button" class="btn ghost retry" id="retry">Réessayer</button>'}</td></tr>`;
+    tb.innerHTML = `<tr><td colspan="9" class="empty">${loadedOnce ? 'Aucun joueur pour l’instant. Lance une partie pour apparaître ici !' : esc(errMsg()) + ' <button type="button" class="btn ghost retry" id="retry">Réessayer</button>'}</td></tr>`;
     return;
   }
   tb.innerHTML = board.map((r, i) => {
@@ -419,6 +427,7 @@ function renderTable(){
       <td class="n hide-xs">${r.games}</td>
       <td class="n">${r.games ? r.best : '—'}</td>
       <td class="n hide-s">${fmt1(r.avg)}</td>
+      <td class="n hide-xs" title="${r.practice ? esc(r.practice + ' partie' + (r.practice > 1 ? 's' : '') + ' d’entraînement') : ''}">${playTxt(r.play)}</td>
       <td class="hide-s">${timeTag(r.last)}</td></tr>`;
   }).join('');
 }
@@ -499,7 +508,8 @@ function renderStats(){
   $('dstats').innerHTML = tile('Elo', elo)
     + tile('24 h', r && r.d24 ? sign(r.d24) : '·', r ? cls(r.d24) : '')
     + tile('Parties', games) + tile('Record', games ? best : '—') + tile('Moyenne', fmt1(avg))
-    + tile('Dernière', last === null || last === undefined ? '—' : sign(last), last ? cls(last) : '');
+    + tile('Dernière', last === null || last === undefined ? '—' : sign(last), last ? cls(last) : '')
+    + tile('Temps de jeu', playTxt(r ? r.play : 0)) + tile('Entraînements', r ? r.practice : 0);
 }
 
 async function loadHistory(){
