@@ -247,7 +247,7 @@ code{overflow-wrap:anywhere}
         <h2 id="h-rules">Barème</h2>
         <ol class="rules" id="rules" aria-label="Points d’elo selon le nombre de pommes"></ol>
         <div class="axis" id="axis" aria-hidden="true"></div>
-        <p class="muted">Tout le monde démarre à 0 (l’elo ne descend jamais sous 0). À partir de 35 pommes : +50, puis +10 par tranche de 5 pommes (40 → +60, 45 → +70…). Quitter ou recharger la page en pleine partie compte quand même.</p>
+        <p class="muted">Tout le monde démarre à 1000 : on descend en dessous si on est nul, on monte au-dessus si on est fort. À partir de 35 pommes : +50, puis +10 par tranche de 5 pommes (40 → +60, 45 → +70…). Quitter ou recharger la page en pleine partie compte quand même.</p>
       </section>
       <section id="join" aria-labelledby="h-join">
         <h2 id="h-join">Comment jouer</h2>
@@ -293,7 +293,7 @@ let selected = null, history = null, detailToken = 0, chartRO = null, chartW = 0
 /* ---------- données ---------- */
 const list = (x, f) => Array.isArray(x) ? x.filter(o => o && typeof o === 'object').map(f) : [];
 const normPlayer = r => ({
-  name: String(r.name ?? '?'), elo: int(r.elo) ?? 0, games: int(r.games) ?? 0, best: int(r.best) ?? 0,
+  name: String(r.name ?? '?'), elo: int(r.elo) ?? 1000, games: int(r.games) ?? 0, best: int(r.best) ?? 0,
   avg: num(r.avg_score), last: r.last_played || null, d24: int(r.delta_24h) ?? 0, lastDelta: int(r.last_delta)
 });
 // Rang avec ex æquo (même elo = même rang), comme le serveur.
@@ -491,7 +491,7 @@ function renderStats(){
   const h = history || [];
   const games = r ? r.games : h.length;
   const best = r ? r.best : h.reduce((m, g) => Math.max(m, g.score), 0);
-  const elo = r ? r.elo : (h.length ? h[h.length - 1].elo ?? 0 : 0);
+  const elo = r ? r.elo : (h.length ? h[h.length - 1].elo ?? 1000 : 1000);
   const avg = r ? r.avg : (h.length ? h.reduce((s, g) => s + g.score, 0) / h.length : null);
   const last = r ? r.lastDelta : (h.length ? h[h.length - 1].delta : null);
   $('dname').innerHTML = '<span class="dn">' + esc(r ? r.name : selected) + '</span>' + (idx >= 0 ? '<span class="rank">' + (rankOf(idx) === 1 ? '1er' : rankOf(idx) + 'e') + ' / ' + board.length + '</span>' : '');
@@ -548,8 +548,8 @@ function drawChart(){
   if (!W || W === chartW) return;
   chartW = W;
   // Elo curve: start value then elo after each game (fills gaps with running sum).
-  // Historique complet (< 500 parties) : la courbe part de 0. Sinon, on la reconstruit.
-  const start = h.length < 500 || h[0].elo === null ? 0 : Math.max(0, h[0].elo - h[0].delta);
+  // Historique complet (< 500 parties) : la courbe part de 1000. Sinon, on la reconstruit.
+  const start = h.length < 500 || h[0].elo === null ? 1000 : Math.max(0, h[0].elo - h[0].delta);
   const vs = [start];
   h.forEach(g => vs.push(g.elo !== null ? g.elo : vs[vs.length - 1] + g.delta));
   let lo = Math.min(...vs), hi = Math.max(...vs);
