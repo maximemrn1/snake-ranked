@@ -224,6 +224,8 @@ code{overflow-wrap:anywhere}
 .fold-body::after{content:"";position:absolute;left:0;right:0;bottom:0;height:70px;background:linear-gradient(transparent,var(--card));pointer-events:none}
 .fold.open .fold-body{max-height:none;overflow:visible}.fold.open .fold-body::after{display:none}
 .foldbtn{margin-top:10px;width:100%}
+.fold.tall .fold-body{max-height:330px}
+.fold.short .fold-body::after,.fold.short .foldbtn{display:none}
 #chat{position:fixed;right:16px;bottom:76px;z-index:50;width:min(380px,calc(100vw - 32px));max-height:min(560px,calc(100vh - 110px));display:flex;flex-direction:column;box-shadow:0 14px 40px rgba(0,0,0,.35)}
 #chat[hidden]{display:none}
 #chat .msgs{flex:1 1 auto;max-height:none;min-height:120px}
@@ -234,6 +236,15 @@ code{overflow-wrap:anywhere}
 .unread{display:inline-grid;place-items:center;min-width:22px;height:22px;padding:0 6px;margin-left:4px;border-radius:999px;background:var(--red);font-size:13px}
 .unread[hidden]{display:none}
 @media (max-width:600px){#chat{right:8px;left:8px;width:auto;bottom:70px;max-height:calc(100vh - 90px)}}
+.mainc{display:grid;gap:24px;align-content:start;min-width:0}
+@media (max-width:600px){.mainc{gap:16px}}
+.av{display:inline-grid;place-items:center;flex:none;width:26px;height:26px;border-radius:50%;object-fit:cover;vertical-align:middle;margin-right:8px;font:700 12px Rubik,sans-serif;color:#fff;background:var(--g2)}
+.pod .av{width:46px;height:46px;font-size:18px;margin:0 auto 6px;display:grid}
+.msgs li{display:flex;gap:8px}.msgs .mb{min-width:0;flex:1}
+.msgs .mimg{display:block;max-width:100%;max-height:260px;border-radius:8px;margin-top:6px;cursor:zoom-in}
+.imgbtn{border:1px solid var(--line);background:var(--soft);border-radius:10px;width:44px;height:42px;font-size:18px;cursor:pointer}
+.avbtn{padding:6px 10px;font-size:13px;margin-left:auto;margin-right:8px}
+.who .nmb{display:inline-flex;align-items:center}
 </style>
 </head>
 <body>
@@ -261,7 +272,8 @@ code{overflow-wrap:anywhere}
 <main>
   <div class="wrap">
     <section id="detail" aria-labelledby="dname" hidden></section>
-    <section aria-labelledby="h-board">
+    <div class="mainc">
+    <section class="fold tall" aria-labelledby="h-board">
       <h2 id="h-board">Classement</h2>
       <div class="scroll tw">
         <table class="tbl">
@@ -271,15 +283,24 @@ code{overflow-wrap:anywhere}
         </table>
       </div>
     </section>
+      <section class="fold" aria-labelledby="h-feed">
+        <h2 id="h-feed">Dernières parties</h2>
+        <ul class="feed" id="feed"><li class="empty">Chargement…</li></ul>
+        <button type="button" class="btn ghost more" id="feedmore" aria-controls="feed" hidden></button>
+      </section>
+    </div>
     <section id="chat" aria-labelledby="h-chat" hidden>
-      <div class="chathead"><h2 id="h-chat">Discussion</h2><button type="button" class="chatx" id="chatclose" aria-label="Fermer la discussion">✕</button></div>
+      <div class="chathead"><h2 id="h-chat">Discussion</h2><button type="button" class="btn ghost avbtn" id="avbtn" hidden title="Choisir ma photo de profil">Ma photo</button><button type="button" class="chatx" id="chatclose" aria-label="Fermer la discussion">✕</button></div>
       <ul class="msgs" id="msgs" aria-live="polite"><li class="empty">Chargement…</li></ul>
       <form id="chatf" class="chatf" hidden autocomplete="off">
         <div class="ment" id="ment" hidden></div>
+        <button type="button" class="imgbtn" id="imgbtn" title="Envoyer une image" aria-label="Envoyer une image">📷</button>
         <input id="chatin" maxlength="500" placeholder="Écris un message… (@ pour mentionner un joueur)" aria-label="Message">
         <button class="btn" type="submit">Envoyer</button>
       </form>
       <p class="muted chatwho" id="chatwho" hidden></p>
+      <input type="file" id="imgfile" accept="image/png,image/jpeg,image/webp,image/gif" hidden>
+      <input type="file" id="avfile" accept="image/png,image/jpeg,image/webp" hidden>
       <form id="loginf" class="loginf" autocomplete="on">
         <span class="muted">Connecte-toi pour écrire (même pseudo et code que dans le jeu) :</span>
         <input id="lname" placeholder="Pseudo" maxlength="20" autocomplete="username" aria-label="Pseudo">
@@ -291,17 +312,6 @@ code{overflow-wrap:anywhere}
       <section class="record" aria-labelledby="h-rec">
         <h2 id="h-rec">Record de pommes</h2>
         <div id="rec" class="rec"><span class="muted">Chargement…</span></div>
-      </section>
-      <section class="fold" aria-labelledby="h-feed">
-        <h2 id="h-feed">Dernières parties</h2>
-        <ul class="feed" id="feed"><li class="empty">Chargement…</li></ul>
-        <button type="button" class="btn ghost more" id="feedmore" aria-controls="feed" hidden></button>
-      </section>
-      <section class="fold" aria-labelledby="h-rules">
-        <h2 id="h-rules">Barème</h2>
-        <ol class="rules" id="rules" aria-label="Points d’elo selon le nombre de pommes"></ol>
-        <div class="axis" id="axis" aria-hidden="true"></div>
-        <p class="muted">Tout le monde démarre à 1000 : on descend en dessous si on est nul, on monte au-dessus si on est fort. Au-delà de 38 pommes : +10 par pomme (39 → +100, 40 → +110…). Quitter ou recharger la page en pleine partie compte quand même.</p>
       </section>
       <section id="join" class="fold" aria-labelledby="h-join">
         <h2 id="h-join">Comment jouer</h2>
@@ -326,6 +336,12 @@ code{overflow-wrap:anywhere}
           <li>Pour t’entraîner sans risquer ton elo, clique sur <b>Entraînement</b> dans le panneau vert : tous les réglages sont permis, et ton temps de jeu est quand même compté. Reviens sur <b>Classé</b> pour les vraies parties.</li>
         </ol>
       </section>
+      <section class="fold" aria-labelledby="h-rules">
+        <h2 id="h-rules">Barème</h2>
+        <ol class="rules" id="rules" aria-label="Points d’elo selon le nombre de pommes"></ol>
+        <div class="axis" id="axis" aria-hidden="true"></div>
+        <p class="muted">Tout le monde démarre à 1000 : on descend en dessous si on est nul, on monte au-dessus si on est fort. Au-delà de 38 pommes : +10 par pomme (39 → +100, 40 → +110…). Quitter ou recharger la page en pleine partie compte quand même.</p>
+      </section>
     </div>
   </div>
 </main>
@@ -335,7 +351,7 @@ code{overflow-wrap:anywhere}
 
 <script>
 {
-const CFG = {"version":"2026.12.14.1624","supabaseUrl":"https://bdxqjoligrjxuetmuity.supabase.co","supabaseKey":"sb_publishable_jameVWU3eZniDF9UV5Ey9A_-fhZD4jO","leaderboardUrl":"https://maximemrn1.github.io/snake-ranked/","rules":{"mode":1,"size":1,"count":0,"speed":0}};
+const CFG = {"version":"2026.12.14.1640","supabaseUrl":"https://bdxqjoligrjxuetmuity.supabase.co","supabaseKey":"sb_publishable_jameVWU3eZniDF9UV5Ey9A_-fhZD4jO","leaderboardUrl":"https://maximemrn1.github.io/snake-ranked/","rules":{"mode":1,"size":1,"count":0,"speed":0}};
 const LINKS = {"userscript":"snake-ranked.user.js","bookmarklet":"javascript:(()=>{const s=document.createElement('script');s.src=\"https://maximemrn1.github.io/snake-ranked/snake-ranked.js\"+'?t='+Date.now();document.body.appendChild(s)})()"};
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -354,10 +370,18 @@ let selected = null, history = null, detailToken = 0, chartRO = null, chartW = 0
 
 /* ---------- données ---------- */
 const list = (x, f) => Array.isArray(x) ? x.filter(o => o && typeof o === 'object').map(f) : [];
+// Photo de profil : seulement des data URL d'images (jamais de SVG), sinon initiale colorée.
+const SAFE_IMG = /^data:image\/(png|jpeg|webp|gif);base64,[A-Za-z0-9+/=]+$/;
+const hue = n => [...String(n)].reduce((a, c) => (a * 31 + c.charCodeAt(0)) % 360, 7);
+function avatarHTML(name, src){
+  if (src && SAFE_IMG.test(src)) return `<img class="av" src="${src}" alt="">`;
+  return `<span class="av" style="background:hsl(${hue(name)} 45% 42%)" aria-hidden="true">${esc(String(name).charAt(0).toUpperCase())}</span>`;
+}
+const avatarOf = n => { const p = board.find(x => x.name.toLowerCase() === String(n).toLowerCase()); return avatarHTML(n, p && p.avatar); };
 const normPlayer = r => ({
   name: String(r.name ?? '?'), elo: int(r.elo) ?? 1000, games: int(r.games) ?? 0, best: int(r.best) ?? 0,
   avg: num(r.avg_score), last: r.last_played || null, d24: int(r.delta_24h) ?? 0, lastDelta: int(r.last_delta), sd: num(r.stddev_score),
-  play: int(r.playtime_ms) ?? 0, practice: int(r.practice_games) ?? 0
+  play: int(r.playtime_ms) ?? 0, practice: int(r.practice_games) ?? 0, avatar: typeof r.avatar === 'string' ? r.avatar : null
 });
 // Temps de jeu total : « 45 min », « 3 h 12 ».
 const playTxt = ms => { const m = Math.round((ms || 0) / 60000); return !ms ? '—' : m < 1 ? '< 1 min' : m < 60 ? m + ' min' : Math.floor(m / 60) + ' h ' + String(m % 60).padStart(2, '0'); };
@@ -462,7 +486,7 @@ function renderPodium(){
   el.innerHTML = order.map(i => {
     const r = top[i], place = i + 1, rank = rankOf(i), pos = rank === 1 ? '1er' : rank + 'e';
     const sub = r.games ? `record ${r.best} · ${plural(r.games, 'partie')}` : 'aucune partie';
-    return `<button type="button" class="pod p${place}" data-n="${esc(r.name)}" aria-label="${esc(pos + ' : ' + r.name + ', ' + r.elo + ' elo, ' + sub)}">${place === 1 ? crown : ''}<span class="pos">${pos}</span><span class="nm">${esc(r.name)}</span><span class="el">${r.elo}<small>elo</small></span><span class="sub">${esc(sub)}</span></button>`;
+    return `<button type="button" class="pod p${place}" data-n="${esc(r.name)}" aria-label="${esc(pos + ' : ' + r.name + ', ' + r.elo + ' elo, ' + sub)}">${place === 1 ? crown : ''}<span class="pos">${pos}</span>${avatarHTML(r.name, r.avatar)}<span class="nm">${esc(r.name)}</span><span class="el">${r.elo}<small>elo</small></span><span class="sub">${esc(sub)}</span></button>`;
   }).join('');
 }
 
@@ -476,7 +500,7 @@ function renderTable(){
     const sel = selected && same(selected, r.name);
     return `<tr class="row${sel ? ' sel' : ''}" data-n="${esc(r.name)}">
       <td class="rk">${rankOf(i) <= 3 ? `<b class="r${rankOf(i)}">${rankOf(i)}</b>` : rankOf(i)}</td>
-      <td class="who"><button type="button" class="nmb" data-n="${esc(r.name)}" aria-pressed="${sel ? 'true' : 'false'}" title="Voir l’historique de ${esc(r.name)}">${esc(r.name)}</button>${recBest && r.games && r.best === recBest ? '<span class="recb" title="Record de pommes">🍎</span>' : ''}</td>
+      <td class="who"><button type="button" class="nmb" data-n="${esc(r.name)}" aria-pressed="${sel ? 'true' : 'false'}" title="Voir l’historique de ${esc(r.name)}">${avatarHTML(r.name, r.avatar)}${esc(r.name)}</button>${recBest && r.games && r.best === recBest ? '<span class="recb" title="Record de pommes">🍎</span>' : ''}</td>
       <td class="n elo">${r.elo}</td>
       <td class="n ${cls(r.d24)}">${r.d24 ? sign(r.d24) : '·'}</td>
       <td class="n hide-xs">${r.games}</td>
@@ -702,7 +726,7 @@ function fmtBody(t){
 const mentionsMe = t => !!me && [...String(t).matchAll(MENTION)].some(x => x[1].toLowerCase() === me.name.toLowerCase());
 function renderMsgs(){
   const el = $('msgs'); const atBottom = el.scrollHeight - el.scrollTop - el.clientHeight < 40;
-  el.innerHTML = msgs.length ? msgs.map(m => `<li class="${mentionsMe(m.body) ? 'tome' : ''}"><div class="mh"><b>${esc(m.name)}</b><span>${esc(ago(m.created_at))}</span></div>${fmtBody(m.body)}</li>`).join('')
+  el.innerHTML = msgs.length ? msgs.map(m => `<li class="${mentionsMe(m.body) ? 'tome' : ''}">${avatarOf(m.name)}<div class="mb"><div class="mh"><b>${esc(m.name)}</b><span>${esc(ago(m.created_at))}</span></div>${fmtBody(m.body)}${m.image && SAFE_IMG.test(m.image) ? `<img class="mimg" src="${m.image}" alt="Image envoyée par ${esc(m.name)}" loading="lazy">` : ''}</div></li>`).join('')
     : `<li class="empty">${msgsLoaded ? 'Aucun message pour l’instant.' : 'Chargement…'}</li>`;
   if (atBottom || !msgsLoaded) el.scrollTop = el.scrollHeight;
   updateUnread();
@@ -710,7 +734,7 @@ function renderMsgs(){
 async function loadMsgs(){
   if (msgBusy) return; msgBusy = true;
   try {
-    const got = list(await rpc('get_messages', {p_after_id: lastMsg, p_limit: 100}), m => ({id: +m.id, name: String(m.name ?? '?'), body: String(m.body ?? ''), created_at: m.created_at}));
+    const got = list(await rpc('get_messages', {p_after_id: lastMsg, p_limit: 100}), m => ({id: +m.id, name: String(m.name ?? '?'), body: String(m.body ?? ''), created_at: m.created_at, image: typeof m.image === 'string' ? m.image : null}));
     if (got.length) {
       if (msgsLoaded) { const ping = got.find(m => mentionsMe(m.body) && (!me || m.name.toLowerCase() !== me.name.toLowerCase())); if (ping) toast(ping.name + ' t’a mentionné dans la discussion'); }
       msgs = msgs.concat(got).slice(-200); lastMsg = got[got.length - 1].id;
@@ -720,7 +744,7 @@ async function loadMsgs(){
   finally { msgBusy = false; }
 }
 function renderChatUser(){
-  $('chatf').hidden = !me; $('loginf').hidden = !!me; $('chatwho').hidden = !me;
+  $('chatf').hidden = !me; $('loginf').hidden = !!me; $('chatwho').hidden = !me; $('avbtn').hidden = !me;
   if (me) $('chatwho').innerHTML = `Connecté en tant que <b>${esc(me.name)}</b> · <button type="button" id="logout">changer</button>`;
   const lo = $('logout'); if (lo) lo.onclick = () => { me = null; localStorage.removeItem(ME_KEY); renderChatUser(); renderMsgs(); };
 }
@@ -752,6 +776,51 @@ $('chatin').addEventListener('input', () => {
 });
 renderChatUser();
 
+// Réduit une image : côté le plus long <= max px, en WebP (ou JPEG), sous une taille donnée.
+function shrink(file, max, limit, square){
+  return new Promise((ok, ko) => {
+    if (!/^image\/(png|jpeg|webp|gif)$/.test(file.type)) return ko(new Error('Format non pris en charge (PNG, JPEG, WebP ou GIF)'));
+    const img = new Image(), url = URL.createObjectURL(file);
+    img.onerror = () => { URL.revokeObjectURL(url); ko(new Error('Image illisible')); };
+    img.onload = () => {
+      URL.revokeObjectURL(url);
+      let sx = 0, sy = 0, sw = img.width, sh = img.height;
+      if (square) { const m = Math.min(sw, sh); sx = (sw - m) / 2; sy = (sh - m) / 2; sw = sh = m; }
+      const k = Math.min(1, max / Math.max(sw, sh)), c = document.createElement('canvas');
+      c.width = Math.round(sw * k); c.height = Math.round(sh * k);
+      c.getContext('2d').drawImage(img, sx, sy, sw, sh, 0, 0, c.width, c.height);
+      for (const q of [0.8, 0.65, 0.5, 0.35]) {
+        let d = c.toDataURL('image/webp', q);
+        if (!d.startsWith('data:image/webp')) d = c.toDataURL('image/jpeg', q);
+        if (d.length <= limit) return ok(d);
+      }
+      ko(new Error('Image trop lourde, même compressée'));
+    };
+    img.src = url;
+  });
+}
+$('imgbtn').onclick = () => $('imgfile').click();
+$('imgfile').onchange = async () => {
+  const f = $('imgfile').files[0]; $('imgfile').value = ''; if (!f || !me) return;
+  try {
+    toast('Envoi de l’image…');
+    const data = await shrink(f, 1024, 480000, false);
+    await rpc('post_message', {p_token: me.token, p_body: $('chatin').value.trim(), p_image: data});
+    $('chatin').value = ''; await loadMsgs(); $('msgs').scrollTop = $('msgs').scrollHeight;
+  } catch (err) { toast(err.message); }
+};
+$('avbtn').onclick = () => $('avfile').click();
+$('avfile').onchange = async () => {
+  const f = $('avfile').files[0]; $('avfile').value = ''; if (!f || !me) return;
+  try {
+    const data = await shrink(f, 128, 58000, true);
+    await rpc('set_avatar', {p_token: me.token, p_image: data});
+    toast('Photo de profil mise à jour'); await refresh(); renderMsgs();
+  } catch (err) { toast(err.message); }
+};
+// Clic sur une image du chat : l'ouvrir en grand dans un nouvel onglet.
+$('msgs').addEventListener('click', e => { const i = e.target.closest('.mimg'); if (i) { const w = window.open(); if (w) { w.document.title = 'Image'; const im = w.document.createElement('img'); im.src = i.src; im.style.maxWidth = '100%'; w.document.body.appendChild(im); } } });
+
 /* ---------- sections repliables ---------- */
 document.querySelectorAll('section.fold').forEach(sec => {
   const h = sec.querySelector('h2'); const body = document.createElement('div'); body.className = 'fold-body';
@@ -760,6 +829,9 @@ document.querySelectorAll('section.fold').forEach(sec => {
   const set = open => { sec.classList.toggle('open', open); btn.textContent = open ? 'Afficher moins' : 'Afficher plus'; btn.setAttribute('aria-expanded', String(open)); };
   btn.onclick = () => { const o = !sec.classList.contains('open'); set(o); if (!o) sec.scrollIntoView({block: 'nearest'}); };
   sec.append(body, btn); set(false);
+  // Contenu assez court (peu de joueurs…) : pas de bouton ni de fondu.
+  const fit = () => { if (sec.classList.contains('open')) return; sec.classList.toggle('short', body.scrollHeight <= body.clientHeight + 4); };
+  const foldRO = new ResizeObserver(fit); foldRO.observe(body); [...body.children].forEach(c => foldRO.observe(c)); fit();
 });
 // Le lien « Comment jouer ? » ouvre la section.
 document.querySelectorAll('a[href="#join"]').forEach(a => a.addEventListener('click', () => { const j = $('join'); if (!j.classList.contains('open')) j.querySelector('.foldbtn').click(); }));
