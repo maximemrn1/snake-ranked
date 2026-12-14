@@ -204,7 +204,11 @@ code{overflow-wrap:anywhere}
 .tw{container:tw/inline-size}
 @container tw (max-width:600px){.hide-s{display:none}}
 @container tw (max-width:400px){.hide-xs{display:none}}
-.record .rec{display:flex;align-items:center;gap:14px}
+.rec{display:inline-flex;align-items:center;gap:12px;margin-top:14px;padding:8px 16px 8px 8px;border-radius:999px;background:rgba(0,0,0,.25);color:#fff}
+.rec:empty{display:none}
+.rec .lbl{display:block;font-size:12px;color:#dcefc9;letter-spacing:.02em}
+.rec .who{display:inline;margin-right:8px}
+.rec .sub{color:#dcefc9 !important}
 .rec .apple{flex:none;width:58px;height:58px;border-radius:50%;display:grid;place-items:center;background:var(--red);color:#fff;font:800 24px Rubik,sans-serif;box-shadow:inset 0 -6px 0 rgba(0,0,0,.15)}
 .rec .who{font:700 20px/1.2 Rubik,sans-serif}.rec .sub{color:var(--mute);font-size:14px}
 .recb{color:var(--red);font-size:13px;margin-left:4px}
@@ -247,6 +251,13 @@ code{overflow-wrap:anywhere}
 .who .nmb{display:inline-flex;align-items:center}
 .adm{display:inline-flex;gap:4px;margin-left:8px}.adm button,.mdel{border:0;background:var(--soft);border-radius:8px;cursor:pointer;padding:3px 6px;font-size:13px}
 .mdel{margin-left:auto}.admbar{margin-top:10px}
+.admtag{color:var(--red)}
+.peek{position:fixed;right:16px;bottom:72px;z-index:49;display:grid;gap:8px;width:min(320px,calc(100vw - 32px))}
+.peekc{position:relative;display:flex;gap:8px;align-items:flex-start;padding:9px 34px 9px 10px;border-radius:14px;background:var(--card);border:1px solid var(--line);box-shadow:0 8px 22px rgba(0,0,0,.3);cursor:pointer;font-size:14px;line-height:1.35}
+.peekc .pt{min-width:0;display:grid;overflow-wrap:anywhere}.peekc .pt b{font-size:13px}
+.peekc .x{position:absolute;top:6px;right:6px;width:24px;height:24px;border:0;border-radius:50%;background:var(--soft);color:var(--ink);cursor:pointer;font-size:12px}
+.peekc .x:focus-visible{outline:2px solid var(--lime)}
+@media (max-width:600px){.peek{right:8px;left:8px;width:auto}.peekc:nth-child(-n+1):not(:last-child){display:none}}
 </style>
 </head>
 <body>
@@ -256,6 +267,7 @@ code{overflow-wrap:anywhere}
       <div>
         <h1>Snake Ranked</h1>
         <ul class="tag" aria-label="Mode classé"><li>Google Snake</li><li>Petit terrain</li><li>Murs</li><li>1 pomme</li><li>Vitesse normale</li></ul>
+        <div id="rec" class="rec" aria-label="Record de pommes"></div>
       </div>
       <div>
         <div class="live" id="live"><span class="dot" aria-hidden="true"></span><span id="livetxt">Chargement…</span></div>
@@ -317,10 +329,6 @@ code{overflow-wrap:anywhere}
       </form>
     </section>
     <div class="side">
-      <section class="record" aria-labelledby="h-rec">
-        <h2 id="h-rec">Record de pommes</h2>
-        <div id="rec" class="rec"><span class="muted">Chargement…</span></div>
-      </section>
       <section id="join" class="fold" aria-labelledby="h-join">
         <h2 id="h-join">Comment jouer</h2>
         <ol class="steps">
@@ -353,13 +361,14 @@ code{overflow-wrap:anywhere}
     </div>
   </div>
 </main>
+<div id="peek" class="peek" aria-live="polite"></div>
 <button type="button" id="chatbtn" class="chatbtn" aria-controls="chat" aria-expanded="false">💬 Discussion <span id="unread" class="unread" hidden></span></button>
 <div id="toast" role="status" aria-live="polite"></div>
 <noscript><p style="text-align:center">Active JavaScript pour voir le classement.</p></noscript>
 
 <script>
 {
-const CFG = {"version":"2026.12.14.1745","supabaseUrl":"https://bdxqjoligrjxuetmuity.supabase.co","supabaseKey":"sb_publishable_jameVWU3eZniDF9UV5Ey9A_-fhZD4jO","leaderboardUrl":"https://maximemrn1.github.io/snake-ranked/","rules":{"mode":1,"size":1,"count":0,"speed":0}};
+const CFG = {"version":"2026.12.14.1757","supabaseUrl":"https://bdxqjoligrjxuetmuity.supabase.co","supabaseKey":"sb_publishable_jameVWU3eZniDF9UV5Ey9A_-fhZD4jO","leaderboardUrl":"https://maximemrn1.github.io/snake-ranked/","rules":{"mode":1,"size":1,"count":0,"speed":0}};
 const LINKS = {"userscript":"snake-ranked.user.js","bookmarklet":"javascript:(()=>{const s=document.createElement('script');s.src=\"https://maximemrn1.github.io/snake-ranked/snake-ranked.js\"+'?t='+Date.now();document.body.appendChild(s)})()"};
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -542,8 +551,8 @@ function renderRecord(){
   recBest = withGames.reduce((m, r) => Math.max(m, r.best), 0);
   const who = withGames.filter(r => r.best === recBest).map(r => r.name);
   $('rec').innerHTML = recBest
-    ? `<span class="apple">${recBest}</span><span><span class="who">${who.map(esc).join(', ')}</span><br><span class="sub">${recBest} pommes en une seule partie${who.length > 1 ? ' (ex æquo)' : ''}</span></span>`
-    : '<span class="muted">Pas encore de record : à toi de jouer !</span>';
+    ? `<span class="apple">${recBest}</span><span><span class="lbl">Record de pommes</span><span class="who">${who.map(esc).join(', ')}</span><span class="sub">${recBest} pommes en une partie${who.length > 1 ? ' (ex æquo)' : ''}</span></span>`
+    : '<span class="sub">Record de pommes : pas encore de record, à toi de jouer !</span>';
 }
 function renderAll(){
   renderRecord();
@@ -719,10 +728,26 @@ function updateUnread(){
   const n = msgs.filter(m => m.id > lastRead && (!me || m.name.toLowerCase() !== me.name.toLowerCase())).length;
   $('unread').hidden = !n; $('unread').textContent = n > 99 ? '99+' : String(n);
 }
+// Vignettes : les 3 derniers messages, au-dessus du bouton, tant qu'on ne les a pas fermées.
+const PEEK_KEY = 'snakeRankedPage.peekHide';
+function renderPeek(){
+  const box = $('peek'); if (!box) return;
+  let hide = []; try { hide = JSON.parse(localStorage.getItem(PEEK_KEY) || '[]'); } catch (e) {}
+  const show = $('chat').hidden ? msgs.slice(-3).filter(m => !hide.includes(m.id)) : [];
+  box.innerHTML = show.map(m => `<div class="peekc" data-open="1">${avatarOf(m.name)}<span class="pt"><b>${esc(m.name)}</b><span>${m.body ? esc(m.body.length > 90 ? m.body.slice(0, 90) + '…' : m.body) : ''}${m.image ? ' 📷 Image' : ''}</span></span><button type="button" class="x" data-hide="${m.id}" aria-label="Fermer ce message">✕</button></div>`).join('');
+}
+$('peek').addEventListener('click', e => {
+  const x = e.target.closest('[data-hide]');
+  if (x) {
+    let hide = []; try { hide = JSON.parse(localStorage.getItem(PEEK_KEY) || '[]'); } catch (err) {}
+    hide.push(+x.dataset.hide); localStorage.setItem(PEEK_KEY, JSON.stringify(hide.slice(-100))); renderPeek(); return;
+  }
+  if (e.target.closest('[data-open]')) setChat(true);
+});
 function setChat(open){
   $('chat').hidden = !open; $('chatbtn').setAttribute('aria-expanded', String(open));
   if (open) { $('msgs').scrollTop = $('msgs').scrollHeight; (me ? $('chatin') : $('lname')).focus(); }
-  updateUnread();
+  updateUnread(); renderPeek();
 }
 const ME_KEY = 'snakeRankedPage.me';
 let me = null; try { me = JSON.parse(localStorage.getItem(ME_KEY) || 'null'); } catch (e) {}
@@ -739,6 +764,7 @@ function renderMsgs(){
     : `<li class="empty">${msgsLoaded ? 'Aucun message pour l’instant.' : 'Chargement…'}</li>`;
   if (atBottom || !msgsLoaded) el.scrollTop = el.scrollHeight;
   updateUnread();
+  renderPeek();
 }
 async function loadMsgs(){
   if (msgBusy) return; msgBusy = true;
@@ -754,7 +780,7 @@ async function loadMsgs(){
 }
 function renderChatUser(){
   $('chatf').hidden = !me; $('loginf').hidden = !!me; $('chatwho').hidden = !me; $('avbtn').hidden = !me;
-  if (me) $('chatwho').innerHTML = `Connecté en tant que <b>${esc(me.name)}</b> · <button type="button" id="pinbtn">changer mon code</button> · <button type="button" id="logout">changer de compte</button>`;
+  if (me) $('chatwho').innerHTML = `Connecté en tant que <b>${esc(me.name)}</b>${me.admin ? ' <b class="admtag">(admin)</b>' : ''} · <button type="button" id="pinbtn">changer mon code</button> · <button type="button" id="logout">changer de compte</button>`;
   if (!me) $('pinf').hidden = true;
   const pb = $('pinbtn'); if (pb) pb.onclick = () => { $('pinf').hidden = !$('pinf').hidden; if (!$('pinf').hidden) $('pold').focus(); };
   const lo = $('logout'); if (lo) lo.onclick = () => { me = null; localStorage.removeItem(ME_KEY); renderChatUser(); renderMsgs(); };
@@ -869,7 +895,7 @@ $('detail').addEventListener('click', e => {
   }
 });
 // Au chargement : session encore valide ? rôle admin ?
-if (me) rpc('whoami', {p_token: me.token}).then(r => { me.admin = !!r.is_admin; localStorage.setItem(ME_KEY, JSON.stringify(me)); renderMsgs(); if (selected) loadHistory(); })
+if (me) rpc('whoami', {p_token: me.token}).then(r => { me.admin = !!r.is_admin; localStorage.setItem(ME_KEY, JSON.stringify(me)); renderChatUser(); renderMsgs(); if (selected) loadHistory(); })
   .catch(err => { if (/Session/.test(err.message)) { me = null; localStorage.removeItem(ME_KEY); renderChatUser(); } });
 
 /* ---------- sections repliables ---------- */
