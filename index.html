@@ -251,7 +251,8 @@ code{overflow-wrap:anywhere}
 .avbtn{padding:6px 10px;font-size:13px;margin-left:auto;margin-right:8px}
 .who .nmb{display:inline-flex;align-items:center}
 .adm{display:inline-flex;gap:4px;margin-left:8px}.adm button,.mdel{border:0;background:var(--soft);border-radius:8px;cursor:pointer;padding:3px 6px;font-size:13px}
-.mdel{margin-left:auto}.admbar{margin-top:10px}
+.mdel{margin-left:auto}.admbar{margin-top:10px;display:flex;flex-wrap:wrap;gap:8px}
+.btn.danger{color:var(--red);border-color:var(--red)}
 .admtag{color:var(--red)}
 .peek{position:fixed;right:16px;bottom:72px;z-index:49;display:grid;gap:8px;width:min(320px,calc(100vw - 32px))}
 .peekc{position:relative;display:flex;gap:8px;align-items:flex-start;padding:9px 34px 9px 10px;border-radius:14px;background:var(--card);border:1px solid var(--line);box-shadow:0 8px 22px rgba(0,0,0,.3);cursor:pointer;font-size:14px;line-height:1.35}
@@ -369,7 +370,7 @@ code{overflow-wrap:anywhere}
 
 <script>
 {
-const CFG = {"version":"2026.12.14.1801","supabaseUrl":"https://bdxqjoligrjxuetmuity.supabase.co","supabaseKey":"sb_publishable_jameVWU3eZniDF9UV5Ey9A_-fhZD4jO","leaderboardUrl":"https://maximemrn1.github.io/snake-ranked/","rules":{"mode":1,"size":1,"count":0,"speed":0}};
+const CFG = {"version":"2026.12.14.1803","supabaseUrl":"https://bdxqjoligrjxuetmuity.supabase.co","supabaseKey":"sb_publishable_jameVWU3eZniDF9UV5Ey9A_-fhZD4jO","leaderboardUrl":"https://maximemrn1.github.io/snake-ranked/","rules":{"mode":1,"size":1,"count":0,"speed":0}};
 const LINKS = {"userscript":"snake-ranked.user.js","bookmarklet":"javascript:(()=>{const s=document.createElement('script');s.src=\"https://maximemrn1.github.io/snake-ranked/snake-ranked.js\"+'?t='+Date.now();document.body.appendChild(s)})()"};
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -652,7 +653,7 @@ function renderHistory(){
     chartRO.observe(box);
   }
   const recent = h.slice(-10).reverse();
-  $('dgames').innerHTML = `<h3>Dernières parties</h3><ul class="dgames">${recent.map(g => `<li><span>${plural(g.score, 'pomme')}${g.quit ? '<span class="q">quittée</span>' : ''} · <b class="${cls(g.delta)}">${sign(g.delta)}</b>${g.elo !== null ? ' → ' + g.elo : ''}</span>${timeTag(g.at)}${isAdmin() && g.id ? `<span class="adm"><button type="button" data-edit="${g.id}" data-s="${g.score}" title="Modifier le score">✏️</button><button type="button" data-delg="${g.id}" title="Supprimer la partie">🗑</button></span>` : ''}</li>`).join('')}</ul>${isAdmin() ? '<div class="admbar"><button type="button" class="btn ghost" id="admadj">Ajuster l’elo de ce joueur…</button></div>' : ''}`;
+  $('dgames').innerHTML = `<h3>Dernières parties</h3><ul class="dgames">${recent.map(g => `<li><span>${plural(g.score, 'pomme')}${g.quit ? '<span class="q">quittée</span>' : ''} · <b class="${cls(g.delta)}">${sign(g.delta)}</b>${g.elo !== null ? ' → ' + g.elo : ''}</span>${timeTag(g.at)}${isAdmin() && g.id ? `<span class="adm"><button type="button" data-edit="${g.id}" data-s="${g.score}" title="Modifier le score">✏️</button><button type="button" data-delg="${g.id}" title="Supprimer la partie">🗑</button></span>` : ''}</li>`).join('')}</ul>${isAdmin() ? '<div class="admbar"><button type="button" class="btn ghost" id="admadj">Ajuster l’elo de ce joueur…</button> <button type="button" class="btn ghost danger" id="admdelp">Supprimer ce joueur…</button></div>' : ''}`;
 }
 
 function niceStep(x){
@@ -882,7 +883,17 @@ $('msgs').addEventListener('click', async e => {
 });
 $('detail').addEventListener('click', e => {
   if (!isAdmin()) return;
-  const ed = e.target.closest('[data-edit]'), del = e.target.closest('[data-delg]'), adj = e.target.closest('#admadj');
+  const ed = e.target.closest('[data-edit]'), del = e.target.closest('[data-delg]'), adj = e.target.closest('#admadj'), delp = e.target.closest('#admdelp');
+  if (delp) {
+    const name = selected;
+    const v = prompt('Supprimer définitivement « ' + name + ' » (compte, parties, messages) ?\nTape son pseudo pour confirmer :');
+    if (v === null) return;
+    if (v.trim().toLowerCase() !== String(name).toLowerCase()) return toast('Pseudo différent : suppression annulée');
+    rpc('admin_delete_player', {p_token: me.token, p_name: name})
+      .then(() => { toast(name + ' a été supprimé'); closePlayer(); refresh(); })
+      .catch(err => toast(err.message));
+    return;
+  }
   if (ed) {
     const v = prompt('Nouveau score (pommes) pour cette partie :', ed.dataset.s); if (v === null) return;
     const n = parseInt(v, 10); if (!(n >= 0 && n <= 500)) return toast('Score invalide');
