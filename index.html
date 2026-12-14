@@ -8,7 +8,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='19' r='12' fill='%23e7471d'/%3E%3Cpath d='M16 8q3-6 9-5' stroke='%234a752c' stroke-width='3' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;700;800&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700;800&family=Inter:wght@400;500;600;700&family=Rubik:wght@500;700;800&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
 :root{
   --g1:#4a752c;--g2:#578a34;--lime:#a7d948;--red:#e7471d;--blue:#4e7cf6;
@@ -260,6 +260,115 @@ code{overflow-wrap:anywhere}
 .peekc .x{position:absolute;top:6px;right:6px;width:24px;height:24px;border:0;border-radius:50%;background:var(--soft);color:var(--ink);cursor:pointer;font-size:12px}
 .peekc .x:focus-visible{outline:2px solid var(--lime)}
 @media (max-width:600px){.peek{right:8px;left:8px;width:auto}.peekc:nth-child(-n+1):not(:last-child){display:none}}
+/* =====================================================================
+   DESIGN V2 — épuré : plateau de nuit, cartes calmes, accents « pomme »
+   ===================================================================== */
+:root{
+  --bg:#f3f6ef;--card:#fff;--ink:#121c0e;--mute:#64725c;--line:#e4eadc;--soft:#f1f5ec;--sel:#e5f1d4;
+  --head:#0e1a0a;--lime:#a7d948;--red:#ef5a3c;--blue:#5b84ff;
+  --shadow:0 1px 0 rgba(18,28,14,.04),0 10px 30px -12px rgba(18,28,14,.18);
+  --r:20px;--ff-t:Sora,Rubik,system-ui,sans-serif;--ff:Inter,Roboto,system-ui,sans-serif;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){
+  --bg:#080f06;--card:#0f190b;--ink:#ecf4e6;--mute:#8fa284;--line:#1b2a14;--soft:#152110;--sel:#1d3115;
+  --head:#060c04;--shadow:0 1px 0 rgba(255,255,255,.03),0 14px 40px -18px rgba(0,0,0,.8)}}
+:root[data-theme=dark]{
+  --bg:#080f06;--card:#0f190b;--ink:#ecf4e6;--mute:#8fa284;--line:#1b2a14;--soft:#152110;--sel:#1d3115;
+  --head:#060c04;--shadow:0 1px 0 rgba(255,255,255,.03),0 14px 40px -18px rgba(0,0,0,.8)}
+body{font-family:var(--ff);font-size:15.5px;letter-spacing:-.005em}
+
+/* ---- en-tête : plateau de jeu de nuit ---- */
+header{background-color:var(--head);
+  background-image:radial-gradient(1200px 420px at 50% -10%,rgba(167,217,72,.16),transparent 70%),
+    linear-gradient(45deg,rgba(255,255,255,.028) 25%,transparent 25%,transparent 75%,rgba(255,255,255,.028) 75%),
+    linear-gradient(45deg,rgba(255,255,255,.028) 25%,transparent 25%,transparent 75%,rgba(255,255,255,.028) 75%);
+  background-size:auto,48px 48px,48px 48px;background-position:0 0,0 0,24px 24px}
+header .wrap{padding-top:22px;padding-bottom:18px;gap:28px}
+.top{align-items:center}
+h1{font:800 clamp(30px,5vw,46px)/1 var(--ff-t);letter-spacing:-.035em;margin:0 0 12px;display:flex;align-items:center;gap:12px}
+h1::before{content:"";width:.78em;height:.78em;border-radius:28%;flex:none;
+  background:radial-gradient(circle at 32% 36%,#fff 0 9%,#151515 10% 15%,transparent 16%),radial-gradient(circle at 68% 36%,#fff 0 9%,#151515 10% 15%,transparent 16%),var(--blue);
+  box-shadow:0 0 0 4px rgba(91,132,255,.18)}
+.tag li{background:transparent;border:1px solid rgba(255,255,255,.14);color:#cfe0c2;font-size:12px;padding:3px 10px}
+.live{color:#a9bf9b}.howlink{display:inline-block;margin-top:8px;padding:7px 14px;border-radius:999px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.12);text-decoration:none;font-weight:600}
+.howlink:hover{background:rgba(255,255,255,.14)}
+.rec{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);backdrop-filter:blur(6px);margin-top:16px}
+.rec .apple{width:44px;height:44px;font:800 18px var(--ff-t);background:var(--red);box-shadow:0 6px 18px -6px rgba(239,90,60,.8)}
+.rec .who{font:700 17px var(--ff-t)}
+
+/* ---- podium ---- */
+.podium{gap:16px}
+.pod{background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.09);border-radius:var(--r);padding:18px 14px 16px;transition:transform .2s,background .2s,border-color .2s}
+.pod:hover{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.18);transform:translateY(-3px)}
+.pod .pos{font:700 12px var(--ff-t);color:#a9bf9b;letter-spacing:.02em}
+.pod .nm{font:700 clamp(15px,2.2vw,20px)/1.2 var(--ff-t)}
+.pod .el{font:800 clamp(28px,4.6vw,42px)/1 var(--ff-t);letter-spacing:-.03em;margin-top:4px}
+.pod .sub{color:#8fa284;font-size:12.5px}
+.pod.p1{background:linear-gradient(160deg,#c3ec6a,#93c93a);color:#10200a;border-color:transparent;box-shadow:0 20px 50px -20px rgba(167,217,72,.7)}
+.pod.p1 .pos{color:#1e3a0f}.pod.p1 .sub{color:#2c4b18}
+.pod.p1:hover{background:linear-gradient(160deg,#cdf27a,#9ed245)}
+.snake{height:40px;opacity:.9}
+.snake path{stroke:var(--blue)}
+
+/* ---- cartes ---- */
+main .wrap{gap:22px;padding-top:28px;padding-bottom:110px}
+main section{border-radius:var(--r);padding:22px;border:1px solid var(--line);box-shadow:var(--shadow)}
+.mainc,.side{gap:22px}
+h2{font:700 18px/1.2 var(--ff-t);letter-spacing:-.02em;margin:0 0 16px;display:flex;align-items:center;gap:10px}
+h2::before{content:"";width:10px;height:10px;border-radius:3px;background:var(--lime);box-shadow:0 0 0 4px var(--sel)}
+#h-chat::before{background:var(--blue)}
+h3{font:600 15px var(--ff-t)}
+.btn{border-radius:12px;font-family:var(--ff);font-weight:600;transition:transform .15s,background .15s}
+.btn:active{transform:translateY(1px)}
+.btn.ghost{background:var(--soft);border:1px solid var(--line)}
+.fold-body::after{height:90px}
+.foldbtn{border-radius:12px;font-size:14px}
+
+/* ---- classement ---- */
+.tbl{font-size:14.5px}
+.tbl th{font-size:12px;font-weight:600;padding:0 10px 10px;border-bottom:1px solid var(--line)}
+.tbl td{padding:11px 10px;border-bottom:1px solid var(--line)}
+.tbl tbody tr{transition:background .15s}
+.tbl tbody tr:hover td{background:var(--soft)}
+.tbl .elo{font:700 16px var(--ff-t);letter-spacing:-.02em}
+.rk b{border-radius:8px;width:26px;height:26px;font:700 12.5px var(--ff-t)}
+.rk b.r2{background:#d9e4cd;color:#1e2b17}.rk b.r3{background:#ecd9bd;color:#3a2a13}
+.av{border-radius:9px}
+.pod .av{border-radius:14px}
+
+/* ---- dernières parties / barème ---- */
+.feed li{padding:10px 0}
+.pill{border-radius:8px;font-family:var(--ff-t)}
+.rule .bar{border-radius:4px}
+
+/* ---- discussion ---- */
+.chatbtn{background:var(--ink);color:var(--bg);border-radius:16px;padding:12px 18px;font-family:var(--ff-t);font-weight:700;box-shadow:0 14px 34px -12px rgba(0,0,0,.55)}
+.chatbtn:hover{transform:translateY(-1px)}
+#chat{border-radius:22px}
+.msgs li{border-radius:14px}
+.peekc{border-radius:16px;backdrop-filter:blur(8px)}
+.chatf input,.loginf input{border-radius:12px}
+
+/* ---- divers ---- */
+.shot img{border-radius:14px}
+@media (max-width:600px){main section{padding:16px;border-radius:16px}h1{font-size:30px}.pod{padding:14px 8px}}
+@media (prefers-reduced-motion:reduce){.pod,.btn,.tbl tbody tr{transition:none}}
+
+/* ---- v2.1 : en-tête sobre, « Comment jouer » en fenêtre, classement pleine largeur ---- */
+header{background-image:radial-gradient(1100px 380px at 50% -20%,rgba(167,217,72,.14),transparent 70%);background-size:auto;padding-bottom:26px}
+h1::before,.pod .crown{display:none}
+.howlink{margin-top:10px;padding:10px 18px;background:var(--lime);color:#10200a;border:0;font:700 15px var(--ff-t);box-shadow:0 10px 26px -10px rgba(167,217,72,.8)}
+.howlink:hover{background:#b8e45e}
+.full{grid-column:1/-1}
+.howdlg{width:min(760px,calc(100% - 24px));max-height:88vh;padding:0;border:0;border-radius:22px;background:var(--card);color:var(--ink);box-shadow:0 30px 80px -20px rgba(0,0,0,.6)}
+.howdlg::backdrop{background:rgba(4,8,3,.6);backdrop-filter:blur(4px)}
+.howdlg section{padding:26px 28px}
+.dlghead{position:sticky;top:-26px;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:12px;margin:-26px -28px 14px;padding:18px 28px;background:var(--card);border-bottom:1px solid var(--line)}
+.dlghead h2{margin:0}
+.dlgx{width:38px;height:38px;border-radius:12px;border:1px solid var(--line);background:var(--soft);color:var(--ink);cursor:pointer;font-size:15px}
+.howdlg .steps{display:grid;gap:18px}
+.howdlg .shot img{max-width:560px}
+@media (max-width:600px){.howdlg section{padding:18px}.dlghead{margin:-18px -18px 12px;padding:14px 18px;top:-18px}}
 </style>
 </head>
 <body>
@@ -273,23 +382,17 @@ code{overflow-wrap:anywhere}
       </div>
       <div>
         <div class="live" id="live"><span class="dot" aria-hidden="true"></span><span id="livetxt">Chargement…</span></div>
-        <a class="howlink" href="#join">Comment jouer ?</a>
+        <a class="howlink" href="#join" aria-haspopup="dialog">Comment jouer ?</a>
       </div>
     </div>
     <div class="podium" id="podium" aria-label="Podium"></div>
   </div>
-  <svg class="snake" viewBox="0 0 1200 54" preserveAspectRatio="none" aria-hidden="true">
-    <path d="M-10 34 C 120 8, 220 52, 360 30 S 600 10, 760 30 S 1010 46, 1080 26" fill="none" stroke="#4e7cf6" stroke-width="16" stroke-linecap="round"/>
-    <circle cx="1082" cy="26" r="15" fill="#4e7cf6"/><circle cx="1088" cy="21" r="5" fill="#fff"/><circle cx="1090" cy="21" r="2.4" fill="#1b1b1b"/>
-    <circle cx="1150" cy="27" r="11" fill="#e7471d"/><path d="M1150 16 q4 -7 9 -6" stroke="#4a752c" stroke-width="3" fill="none"/>
-  </svg>
 </header>
 
 <main>
   <div class="wrap">
     <section id="detail" aria-labelledby="dname" hidden></section>
-    <div class="mainc">
-    <section class="fold tall" aria-labelledby="h-board">
+    <section class="fold tall full" aria-labelledby="h-board">
       <h2 id="h-board">Classement</h2>
       <div class="scroll tw">
         <table class="tbl">
@@ -299,6 +402,7 @@ code{overflow-wrap:anywhere}
         </table>
       </div>
     </section>
+    <div class="mainc">
       <section class="fold" aria-labelledby="h-feed">
         <h2 id="h-feed">Dernières parties</h2>
         <ul class="feed" id="feed"><li class="empty">Chargement…</li></ul>
@@ -331,8 +435,18 @@ code{overflow-wrap:anywhere}
       </form>
     </section>
     <div class="side">
-      <section id="join" class="fold" aria-labelledby="h-join">
-        <h2 id="h-join">Comment jouer</h2>
+      <section class="fold" aria-labelledby="h-rules">
+        <h2 id="h-rules">Barème</h2>
+        <ol class="rules" id="rules" aria-label="Points d’elo selon le nombre de pommes"></ol>
+        <div class="axis" id="axis" aria-hidden="true"></div>
+        <p class="muted">Tout le monde démarre à 1000 : on descend en dessous si on est nul, on monte au-dessus si on est fort. Au-delà de 38 pommes : +10 par pomme (39 → +100, 40 → +110…). Quitter ou recharger la page en pleine partie compte quand même.</p>
+      </section>
+    </div>
+  </div>
+</main>
+<dialog id="howdlg" class="howdlg" aria-labelledby="h-join">
+      <section id="join" aria-labelledby="h-join">
+        <div class="dlghead"><h2 id="h-join">Comment jouer</h2><button type="button" class="dlgx" id="howclose" aria-label="Fermer">✕</button></div>
         <ol class="steps">
           <li><b>Sur ordinateur :</b> installe l’extension <a href="https://www.tampermonkey.net/" target="_blank" rel="noopener">Tampermonkey</a> (onglet de ton navigateur, bouton vert <b>Aller au magasin</b>, puis « Ajouter à Chrome »).
             <figure class="shot"><img src="img/tm-download.jpg" alt="Site tampermonkey.net : bouton Aller au magasin entouré" loading="lazy"><figcaption>Sur tampermonkey.net : « Aller au magasin ». Attention, le gros bandeau « Télécharger ici » au-dessus est une publicité.</figcaption></figure>
@@ -354,15 +468,7 @@ code{overflow-wrap:anywhere}
           <li>Pour t’entraîner sans risquer ton elo, clique sur <b>Entraînement</b> dans le panneau vert : tous les réglages sont permis, et ton temps de jeu est quand même compté. Reviens sur <b>Classé</b> pour les vraies parties.</li>
         </ol>
       </section>
-      <section class="fold" aria-labelledby="h-rules">
-        <h2 id="h-rules">Barème</h2>
-        <ol class="rules" id="rules" aria-label="Points d’elo selon le nombre de pommes"></ol>
-        <div class="axis" id="axis" aria-hidden="true"></div>
-        <p class="muted">Tout le monde démarre à 1000 : on descend en dessous si on est nul, on monte au-dessus si on est fort. Au-delà de 38 pommes : +10 par pomme (39 → +100, 40 → +110…). Quitter ou recharger la page en pleine partie compte quand même.</p>
-      </section>
-    </div>
-  </div>
-</main>
+</dialog>
 <div id="peek" class="peek" aria-live="polite"></div>
 <button type="button" id="chatbtn" class="chatbtn" aria-controls="chat" aria-expanded="false">💬 Discussion <span id="unread" class="unread" hidden></span></button>
 <div id="toast" role="status" aria-live="polite"></div>
@@ -370,7 +476,7 @@ code{overflow-wrap:anywhere}
 
 <script>
 {
-const CFG = {"version":"2026.12.14.1803","supabaseUrl":"https://bdxqjoligrjxuetmuity.supabase.co","supabaseKey":"sb_publishable_jameVWU3eZniDF9UV5Ey9A_-fhZD4jO","leaderboardUrl":"https://maximemrn1.github.io/snake-ranked/","rules":{"mode":1,"size":1,"count":0,"speed":0}};
+const CFG = {"version":"2026.12.14.1822","supabaseUrl":"https://bdxqjoligrjxuetmuity.supabase.co","supabaseKey":"sb_publishable_jameVWU3eZniDF9UV5Ey9A_-fhZD4jO","leaderboardUrl":"https://maximemrn1.github.io/snake-ranked/","rules":{"mode":1,"size":1,"count":0,"speed":0}};
 const LINKS = {"userscript":"snake-ranked.user.js","bookmarklet":"javascript:(()=>{const s=document.createElement('script');s.src=\"https://maximemrn1.github.io/snake-ranked/snake-ranked.js\"+'?t='+Date.now();document.body.appendChild(s)})()"};
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -923,7 +1029,13 @@ document.querySelectorAll('section.fold').forEach(sec => {
   const foldRO = new ResizeObserver(fit); foldRO.observe(body); [...body.children].forEach(c => foldRO.observe(c)); fit();
 });
 // Le lien « Comment jouer ? » ouvre la section.
-document.querySelectorAll('a[href="#join"]').forEach(a => a.addEventListener('click', () => { const j = $('join'); if (!j.classList.contains('open')) j.querySelector('.foldbtn').click(); }));
+// « Comment jouer ? » ouvre une fenêtre (clic à côté ou Échap pour fermer).
+const howDlg = $('howdlg');
+const openHow = e => { if (e) e.preventDefault(); if (howDlg.showModal) howDlg.showModal(); else howDlg.setAttribute('open', ''); howDlg.scrollTop = 0; };
+document.querySelectorAll('a[href="#join"]').forEach(a => a.addEventListener('click', openHow));
+$('howclose').onclick = () => howDlg.close ? howDlg.close() : howDlg.removeAttribute('open');
+howDlg.addEventListener('click', e => { if (e.target === howDlg) howDlg.close(); });
+if (location.hash === '#join') openHow();
 
 /* ---------- chat flottant ---------- */
 $('chatbtn').onclick = () => setChat($('chat').hidden);
