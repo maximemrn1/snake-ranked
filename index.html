@@ -229,6 +229,7 @@ code{overflow-wrap:anywhere}
 .fold.open .fold-body{max-height:none;overflow:visible}.fold.open .fold-body::after{display:none}
 .foldbtn{margin-top:10px;width:100%}
 .fold.tall .fold-body{max-height:330px}
+.fold.open .fold-body,.fold.tall.open .fold-body{max-height:none;overflow:visible}
 .fold.short .fold-body::after,.fold.short .foldbtn{display:none}
 #chat{position:fixed;right:16px;bottom:76px;z-index:50;width:min(380px,calc(100vw - 32px));max-height:min(560px,calc(100vh - 110px));display:flex;flex-direction:column;box-shadow:0 14px 40px rgba(0,0,0,.35)}
 #chat[hidden]{display:none}
@@ -368,7 +369,7 @@ code{overflow-wrap:anywhere}
 
 <script>
 {
-const CFG = {"version":"2026.12.14.1757","supabaseUrl":"https://bdxqjoligrjxuetmuity.supabase.co","supabaseKey":"sb_publishable_jameVWU3eZniDF9UV5Ey9A_-fhZD4jO","leaderboardUrl":"https://maximemrn1.github.io/snake-ranked/","rules":{"mode":1,"size":1,"count":0,"speed":0}};
+const CFG = {"version":"2026.12.14.1801","supabaseUrl":"https://bdxqjoligrjxuetmuity.supabase.co","supabaseKey":"sb_publishable_jameVWU3eZniDF9UV5Ey9A_-fhZD4jO","leaderboardUrl":"https://maximemrn1.github.io/snake-ranked/","rules":{"mode":1,"size":1,"count":0,"speed":0}};
 const LINKS = {"userscript":"snake-ranked.user.js","bookmarklet":"javascript:(()=>{const s=document.createElement('script');s.src=\"https://maximemrn1.github.io/snake-ranked/snake-ranked.js\"+'?t='+Date.now();document.body.appendChild(s)})()"};
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
