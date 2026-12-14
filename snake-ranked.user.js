@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Snake Ranked
 // @namespace    snake-ranked
-// @version      2026.12.14.1235
+// @version      2026.12.14.1241
 // @description  Capture automatique des scores Google Snake (snake.fr) et classement elo entre amis.
 // @match        https://www.snake.fr/jeux/google-snake*
 // @match        https://snake.fr/jeux/google-snake*
@@ -9,6 +9,8 @@
 // @noframes
 // @run-at       document-idle
 // @grant        none
+// @downloadURL  https://maximemrn1.github.io/snake-ranked/snake-ranked.user.js
+// @updateURL    https://maximemrn1.github.io/snake-ranked/snake-ranked.user.js
 // ==/UserScript==
 /* Snake Ranked — capture automatique des scores Google Snake sur snake.fr.
  * Ce fichier est assemblé par build.js (qui y injecte la configuration) en :
@@ -22,7 +24,7 @@
   if (document.getElementById('snake-ranked')) return; // déjà présent (autre contexte JS)
   window.__snakeRanked = { show() {} };
 
-  const CFG = {"supabaseUrl":"https://bdxqjoligrjxuetmuity.supabase.co","supabaseKey":"sb_publishable_jameVWU3eZniDF9UV5Ey9A_-fhZD4jO","leaderboardUrl":"","rules":{"mode":1,"size":1,"count":0,"speed":0}};
+  const CFG = {"supabaseUrl":"https://bdxqjoligrjxuetmuity.supabase.co","supabaseKey":"sb_publishable_jameVWU3eZniDF9UV5Ey9A_-fhZD4jO","leaderboardUrl":"https://maximemrn1.github.io/snake-ranked/","rules":{"mode":1,"size":1,"count":0,"speed":0}};
   const LS = 'snakeRanked.';
   const ROWS = { mode: 'trophy', size: 'size', count: 'count', speed: 'speed' };
   const LABELS = {
