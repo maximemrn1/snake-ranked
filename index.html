@@ -251,7 +251,7 @@ code{overflow-wrap:anywhere}
         <h2 id="h-rules">Barème</h2>
         <ol class="rules" id="rules" aria-label="Points d’elo selon le nombre de pommes"></ol>
         <div class="axis" id="axis" aria-hidden="true"></div>
-        <p class="muted">Tout le monde démarre à 1000 : on descend en dessous si on est nul, on monte au-dessus si on est fort. À partir de 35 pommes : +50, puis +10 par tranche de 5 pommes (40 → +60, 45 → +70…). Quitter ou recharger la page en pleine partie compte quand même.</p>
+        <p class="muted">Tout le monde démarre à 1000 : on descend en dessous si on est nul, on monte au-dessus si on est fort. Au-delà de 38 pommes : +10 par pomme (39 → +100, 40 → +110…). Quitter ou recharger la page en pleine partie compte quand même.</p>
       </section>
       <section id="join" aria-labelledby="h-join">
         <h2 id="h-join">Comment jouer</h2>
@@ -278,7 +278,7 @@ code{overflow-wrap:anywhere}
 
 <script>
 {
-const CFG = {"version":"2026.12.14.1330","supabaseUrl":"https://bdxqjoligrjxuetmuity.supabase.co","supabaseKey":"sb_publishable_jameVWU3eZniDF9UV5Ey9A_-fhZD4jO","leaderboardUrl":"https://maximemrn1.github.io/snake-ranked/","rules":{"mode":1,"size":1,"count":0,"speed":0}};
+const CFG = {"version":"2026.12.14.1352","supabaseUrl":"https://bdxqjoligrjxuetmuity.supabase.co","supabaseKey":"sb_publishable_jameVWU3eZniDF9UV5Ey9A_-fhZD4jO","leaderboardUrl":"https://maximemrn1.github.io/snake-ranked/","rules":{"mode":1,"size":1,"count":0,"speed":0}};
 const LINKS = {"userscript":"snake-ranked.user.js","bookmarklet":"javascript:(()=>{const s=document.createElement('script');s.src=\"https://maximemrn1.github.io/snake-ranked/snake-ranked.js\"+'?t='+Date.now();document.body.appendChild(s)})()"};
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -299,7 +299,7 @@ let selected = null, history = null, detailToken = 0, chartRO = null, chartW = 0
 const list = (x, f) => Array.isArray(x) ? x.filter(o => o && typeof o === 'object').map(f) : [];
 const normPlayer = r => ({
   name: String(r.name ?? '?'), elo: int(r.elo) ?? 1000, games: int(r.games) ?? 0, best: int(r.best) ?? 0,
-  avg: num(r.avg_score), last: r.last_played || null, d24: int(r.delta_24h) ?? 0, lastDelta: int(r.last_delta),
+  avg: num(r.avg_score), last: r.last_played || null, d24: int(r.delta_24h) ?? 0, lastDelta: int(r.last_delta), sd: num(r.stddev_score),
   play: int(r.playtime_ms) ?? 0, practice: int(r.practice_games) ?? 0
 });
 // Temps de jeu total : « 45 min », « 3 h 12 ».
@@ -362,12 +362,10 @@ $('bmcopy').addEventListener('click', async () => {
 });
 
 /* ---------- barème ---------- */
-function delta(score){
-  if (score < 5) return 0; if (score < 10) return -10; if (score < 15) return -5; if (score < 20) return 0;
-  if (score < 25) return 10; if (score < 30) return 20; if (score < 35) return 40; return 50 + 10 * Math.floor((score - 35) / 5);
-}
+const TABLE = [-15,-14,-13,-12,-10,-8,-6,-4,-2,-1,0,0,0,0,0,5,8,11,14,17,20,23,26,29,32,35,40,45,50,55,60,70,80,90]; // 5 à 38 pommes
+function delta(score){ return score < 5 ? 0 : score <= 38 ? TABLE[score - 5] : 90 + 10 * (score - 38); }
 (function renderRules(){
-  const RULES = [[0,4],[5,9],[10,14],[15,19],[20,24],[25,29],[30,34],[35,39],[40,44],[45,49]];
+  const RULES = [[0,4], ...TABLE.map((_, k) => [k + 5, k + 5]), [39, 41]];
   const ds = RULES.map(([a]) => delta(a));
   const lo = Math.min(0, ...ds), hi = Math.max(0, ...ds), span = hi - lo || 1, z = -lo / span * 100;
   $('rules').style.setProperty('--z', z + '%');
@@ -376,7 +374,7 @@ function delta(score){
     const bar = d > 0 ? `<i class="bar pos" style="left:${z}%;width:${w}%"></i>`
       : d < 0 ? `<i class="bar neg" style="right:${100 - z}%;width:${w}%"></i>`
       : `<i class="bar nil" style="left:${z}%"></i>`;
-    return `<li class="rule"><span>${a}–${b}<span class="sr"> pommes :</span></span><span class="track" aria-hidden="true">${bar}</span><b class="${cls(d)}">${sign(d)}</b></li>`;
+    return `<li class="rule"><span>${a === b ? a : b === 41 ? a + '+' : a + '–' + b}<span class="sr"> pommes :</span></span><span class="track" aria-hidden="true">${bar}</span><b class="${cls(d)}">${sign(d)}</b></li>`;
   }).join('');
   $('axis').innerHTML = `<span>pommes</span><span><i style="left:0">${sign(lo)}</i><i style="left:${z}%;transform:translateX(-50%)">0</i><i style="right:0">${sign(hi)}</i></span><b>elo</b>`;
 })();
@@ -507,7 +505,7 @@ function renderStats(){
   const tile = (k, v, c) => `<div class="stat"><dt>${k}</dt><dd${c ? ` class="${c}"` : ''}>${v}</dd></div>`;
   $('dstats').innerHTML = tile('Elo', elo)
     + tile('24 h', r && r.d24 ? sign(r.d24) : '·', r ? cls(r.d24) : '')
-    + tile('Parties', games) + tile('Record', games ? best : '—') + tile('Moyenne', fmt1(avg))
+    + tile('Parties', games) + tile('Record', games ? best : '—') + tile('Moyenne', fmt1(avg)) + tile('Écart type', r && r.sd != null ? fmt1(r.sd) : '—')
     + tile('Dernière', last === null || last === undefined ? '—' : sign(last), last ? cls(last) : '')
     + tile('Temps de jeu', playTxt(r ? r.play : 0)) + tile('Entraînements', r ? r.practice : 0);
 }

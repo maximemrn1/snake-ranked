@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Snake Ranked
 // @namespace    snake-ranked
-// @version      2026.12.14.1330
+// @version      2026.12.14.1352
 // @description  Capture automatique des scores Google Snake (snake.fr) et classement elo entre amis.
 // @match        https://www.snake.fr/jeux/google-snake*
 // @match        https://snake.fr/jeux/google-snake*

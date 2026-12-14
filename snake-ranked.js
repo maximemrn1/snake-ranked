@@ -10,7 +10,7 @@
   if (document.getElementById('snake-ranked')) return; // déjà présent (autre contexte JS)
   window.__snakeRanked = { show() {} };
 
-  const CFG = {"version":"2026.12.14.1330","supabaseUrl":"https://bdxqjoligrjxuetmuity.supabase.co","supabaseKey":"sb_publishable_jameVWU3eZniDF9UV5Ey9A_-fhZD4jO","leaderboardUrl":"https://maximemrn1.github.io/snake-ranked/","rules":{"mode":1,"size":1,"count":0,"speed":0}};
+  const CFG = {"version":"2026.12.14.1352","supabaseUrl":"https://bdxqjoligrjxuetmuity.supabase.co","supabaseKey":"sb_publishable_jameVWU3eZniDF9UV5Ey9A_-fhZD4jO","leaderboardUrl":"https://maximemrn1.github.io/snake-ranked/","rules":{"mode":1,"size":1,"count":0,"speed":0}};
   const LS = 'snakeRanked.';
   const ROWS = { mode: 'trophy', size: 'size', count: 'count', speed: 'speed' };
   const LABELS = {
