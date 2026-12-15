@@ -1,0 +1,6 @@
+{
+  "supabaseUrl": "http://localhost:54321",
+  "supabaseKey": "sb_publishable_devkey",
+  "siteUrl": "http://localhost:54321/",
+  "rules": { "mode": 1, "size": 1, "count": 0, "speed": 0 }
+}

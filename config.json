@@ -1,0 +1,12 @@
+{
+  "supabaseUrl": "https://bdxqjoligrjxuetmuity.supabase.co/rest/v1/",
+  "supabaseKey": "sb_publishable_jameVWU3eZniDF9UV5Ey9A_-fhZD4jO",
+  "siteUrl": "https://snake-ranked.netlify.app/",
+  "rules": {
+    "mode": 1,
+    "size": 1,
+    "count": 0,
+    "speed": 0
+  },
+  "design": "v2"
+}

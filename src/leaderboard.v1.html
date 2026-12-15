@@ -1,0 +1,941 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Snake Ranked — classement</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='19' r='12' fill='%23e7471d'/%3E%3Cpath d='M16 8q3-6 9-5' stroke='%234a752c' stroke-width='3' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;700;800&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --g1:#4a752c;--g2:#578a34;--lime:#a7d948;--red:#e7471d;--blue:#4e7cf6;
+  --bg:#f2f7ea;--card:#fff;--ink:#16280d;--mute:#55684a;--line:#dbe7cf;--soft:#eef5e5;--sel:#dff0c9;
+  --up:#2e7d1f;--down:#c2361a;--bar:#6fa23a;--pt:#4a752c;--snake:#4e7cf6;--focus:#2f5fd0;
+  --head:#4a752c;--shadow:0 1px 2px rgba(30,60,10,.06),0 6px 18px rgba(30,60,10,.07);
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme=light]){
+    --bg:#0e1a08;--card:#172a0e;--ink:#e9f3df;--mute:#a1b892;--line:#2a441d;--soft:#1e3514;--sel:#2a4b1c;
+    --up:#a7d948;--down:#ff8a6b;--bar:#a7d948;--pt:#a7d948;--snake:#7a9dff;--focus:#a7d948;
+    --head:#2b4818;--shadow:none;color-scheme:dark;
+  }
+}
+:root[data-theme=dark]{
+  --bg:#0e1a08;--card:#172a0e;--ink:#e9f3df;--mute:#a1b892;--line:#2a441d;--soft:#1e3514;--sel:#2a4b1c;
+  --up:#a7d948;--down:#ff8a6b;--bar:#a7d948;--pt:#a7d948;--snake:#7a9dff;--focus:#a7d948;
+  --head:#2b4818;--shadow:none;color-scheme:dark;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Roboto,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:hidden}
+a{color:inherit}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px;border-radius:4px}
+header :focus-visible{outline-color:#fff}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.wrap{max-width:1180px;margin:0 auto;padding:0 20px}
+
+/* ---------- en-tête ---------- */
+header{background-color:var(--head);color:#fff;
+  background-image:linear-gradient(45deg,rgba(255,255,255,.05) 25%,transparent 25%,transparent 75%,rgba(255,255,255,.05) 75%),linear-gradient(45deg,rgba(255,255,255,.05) 25%,transparent 25%,transparent 75%,rgba(255,255,255,.05) 75%);
+  background-size:64px 64px;background-position:0 0,32px 32px}
+header .wrap{padding-top:28px;padding-bottom:22px;display:grid;gap:24px}
+.top{display:flex;align-items:flex-end;justify-content:space-between;gap:12px 20px;flex-wrap:wrap}
+h1{font:800 clamp(34px,6vw,52px)/1.05 Rubik,sans-serif;margin:0 0 10px;letter-spacing:-.01em}
+.tag{display:flex;gap:6px;flex-wrap:wrap;margin:0;padding:0;list-style:none}
+.tag li{background:rgba(0,0,0,.22);border-radius:999px;padding:3px 11px;font-size:13px;font-weight:500}
+.live{display:flex;align-items:center;gap:8px;font-size:13px;color:#dcefc9}
+.live .dot{width:9px;height:9px;border-radius:50%;background:#cfe7b4;flex:none}
+.live.ok .dot{background:var(--lime);box-shadow:0 0 0 0 rgba(167,217,72,.7);animation:pulse 2.4s infinite}
+.live.err .dot{background:#ff8a6b}
+.howlink{color:#fff;font-weight:500;font-size:13px}
+@keyframes pulse{70%{box-shadow:0 0 0 8px rgba(167,217,72,0)}100%{box-shadow:0 0 0 0 rgba(167,217,72,0)}}
+
+.podium{display:flex;justify-content:center;align-items:flex-end;gap:14px;min-height:20px}
+.pod{flex:1 1 0;min-width:0;max-width:300px;display:block;background:rgba(0,0,0,.2);border-radius:16px;padding:16px 12px;text-align:center;cursor:pointer;border:0;color:inherit;font:inherit;transition:transform .15s,background-color .15s}
+.pod:hover{background:rgba(0,0,0,.28);transform:translateY(-2px)}
+.pod>span{display:block}
+.pod .pos{font:800 15px Rubik,sans-serif;color:var(--lime)}
+.pod .nm{font:700 clamp(16px,2.6vw,24px)/1.25 Rubik,sans-serif;margin:6px 0 2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pod .el{font:800 clamp(28px,5vw,44px)/1 Rubik,sans-serif}
+.pod .el small{font-size:.38em;font-weight:500;margin-left:3px;opacity:.8}
+.pod .sub{font-size:13px;color:#dcefc9;margin-top:6px}
+.pod.p1{background:var(--lime);color:#1f3d12;padding-top:28px;padding-bottom:24px}
+.pod.p1:hover{background:#b5e35a}
+.pod.p1 .pos{color:#1f3d12}.pod.p1 .sub{color:#2f5a1b}
+.pod.p2{padding-top:20px}
+.pod.p3{padding-top:12px}
+.pod .crown{display:block;width:30px;height:30px;margin:-8px auto 2px}
+.pod-empty{margin:0;font-size:16px;color:#eaf6dc;text-align:center}
+.pod-empty a{color:#fff;font-weight:700}
+.snake{display:block;width:100%;height:54px}
+
+/* ---------- mise en page ---------- */
+main .wrap{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:24px;padding-top:26px;padding-bottom:40px}
+main section{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;box-shadow:var(--shadow);min-width:0}
+h2{font:700 21px/1.2 Rubik,sans-serif;margin:0 0 12px}
+h3{font:700 16px/1.3 Rubik,sans-serif;margin:18px 0 8px}
+.side{display:grid;gap:24px;align-content:start;min-width:0}
+.muted{color:var(--mute);font-size:14px}
+.empty{padding:20px 0;color:var(--mute)}
+
+/* ---------- tableau ---------- */
+.scroll{overflow-x:auto}
+.tbl{width:100%;border-collapse:collapse;font-size:15px}
+.tbl th{font-weight:500;color:var(--mute);text-align:left;font-size:13px;padding:6px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
+.tbl td{padding:9px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
+.tbl tr:last-child td{border-bottom:0}
+.tbl td.empty{white-space:normal}
+.tbl .n{text-align:right;font-variant-numeric:tabular-nums}
+.tbl td.who{width:100%;max-width:0;overflow:hidden;text-overflow:ellipsis}
+tr.row{cursor:pointer}
+tr.row:hover td,tr.row:focus-within td{background:var(--soft)}
+tr.row.sel td{background:var(--sel)}
+.rk{width:2.2em;color:var(--mute);font-variant-numeric:tabular-nums}
+.rk b{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;font:700 13px Rubik,sans-serif;color:#1f3d12;background:var(--lime)}
+.rk b.r2{background:#cfe0bd}.rk b.r3{background:#e4d3b8}
+.elo{font:700 17px Rubik,sans-serif}
+.nmb{display:block;max-width:100%;background:none;border:0;padding:0;margin:0;font:inherit;font-weight:700;color:inherit;cursor:pointer;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nmb:hover{text-decoration:underline}
+.up{color:var(--up)}.down{color:var(--down)}.flat{color:var(--mute)}
+.retry{margin-left:6px}
+
+/* ---------- dernières parties ---------- */
+.feed{list-style:none;margin:0;padding:0}
+.feed li{display:grid;grid-template-columns:minmax(0,1fr) auto 4.8em;gap:10px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line);font-size:15px}
+.feed li:last-child{border-bottom:0}
+.feed li.empty{display:block}
+.more{margin-top:10px}
+.feed .who{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.feed .nmb{display:inline;font-weight:700}
+.feed time{color:var(--mute);font-size:13px;text-align:right;white-space:nowrap}
+.q{font-size:12px;color:var(--mute);border:1px solid var(--line);border-radius:6px;padding:0 5px;margin-left:4px}
+.pill{font:700 14px Rubik,sans-serif;border-radius:999px;padding:1px 9px;background:var(--soft);min-width:3.2em;text-align:center;font-variant-numeric:tabular-nums}
+
+/* ---------- barème ---------- */
+.rules{list-style:none;margin:0 0 12px;padding:0;display:grid;gap:6px}
+.rule{display:grid;grid-template-columns:4.2em minmax(0,1fr) 3.2em;gap:10px;align-items:center;font-size:14px;font-variant-numeric:tabular-nums}
+.rule b{text-align:right;font-family:Rubik,sans-serif}
+.track{position:relative;height:16px;border-radius:6px;background:var(--soft)}
+.track::before{content:"";position:absolute;left:var(--z);top:-4px;bottom:-4px;width:2px;margin-left:-1px;background:var(--mute);opacity:.55}
+.bar{position:absolute;top:2px;height:12px}
+.bar.pos{background:var(--bar);border-radius:0 6px 6px 0}
+.bar.neg{background:var(--red);border-radius:6px 0 0 6px}
+.bar.nil{width:8px;height:8px;top:4px;margin-left:-4px;border-radius:50%;background:var(--mute)}
+.axis{display:grid;grid-template-columns:4.2em minmax(0,1fr) 3.2em;gap:10px;font-size:12px;color:var(--mute)}
+.axis span:nth-child(2){position:relative;height:1.4em}
+.axis i{position:absolute;font-style:normal;white-space:nowrap}
+.axis b{text-align:right;font-weight:500}
+
+/* ---------- comment jouer ---------- */
+.steps{margin:0;padding-left:22px;display:grid;gap:12px}
+.steps li::marker{font-weight:700;color:var(--up)}
+.btn{display:inline-block;background:var(--lime);color:#1f3d12;text-decoration:none;font:700 15px/1.2 Roboto,sans-serif;padding:10px 16px;border-radius:10px;border:0;cursor:pointer;margin:4px 0}
+.btn:hover{background:#b5e35a}
+.btn.ghost{background:var(--soft);color:var(--ink);border:1px solid var(--line)}
+.btn.ghost:hover{background:var(--sel)}
+.bm{display:inline-block;background:var(--g1);color:#fff;text-decoration:none;font:700 15px/1.2 Roboto,sans-serif;padding:10px 16px;border-radius:10px;cursor:grab;margin:4px 0;box-shadow:0 2px 0 #2f4d1c}
+.bm::before{content:"⠿ ";opacity:.7}
+.bmtext{display:block;width:100%;margin:6px 0;padding:8px;font:12px/1.4 ui-monospace,Consolas,monospace;color:var(--ink);background:var(--soft);border:1px solid var(--line);border-radius:8px;resize:vertical;word-break:break-all}
+.btnrow{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+details{margin-top:6px}
+summary{cursor:pointer;color:var(--mute);font-size:14px}
+details p{margin:6px 0 0}
+code{overflow-wrap:anywhere}
+
+/* ---------- fiche joueur ---------- */
+#detail{grid-column:1/-1;scroll-margin-top:12px}
+.dhead{display:flex;justify-content:space-between;gap:12px;align-items:center;margin-bottom:12px}
+.dhead .btn{flex:none;margin:0}
+.dhead h2{margin:0;display:flex;align-items:baseline;min-width:0;flex:1 1 auto}
+.dhead .dn{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.dhead .rank{flex:none;font:500 15px Roboto,sans-serif;color:var(--mute);margin-left:8px;white-space:nowrap}
+.dhead h2:focus{outline:none}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(105px,1fr));gap:10px;margin:0 0 14px;padding:0}
+.stat{background:var(--soft);border-radius:12px;padding:8px 12px;margin:0}
+.stat dt{font-size:12px;color:var(--mute)}
+.stat dd{margin:0;font:700 20px/1.3 Rubik,sans-serif;font-variant-numeric:tabular-nums}
+.chartbox{min-height:60px}
+#chart{width:100%;height:240px;display:block;overflow:visible}
+.c-grid{stroke:var(--line);stroke-width:1}
+.c-tick{fill:var(--mute);font:12px Roboto,sans-serif}
+.c-base{stroke:var(--mute);stroke-dasharray:4 4;opacity:.7}
+.c-line{fill:none;stroke:var(--snake);stroke-width:3;stroke-linejoin:round;stroke-linecap:round}
+.c-area{fill:var(--snake);opacity:.12}
+.c-pos{fill:var(--pt)}.c-neg{fill:var(--red)}.c-nil{fill:var(--mute)}
+.c-last{fill:var(--snake);stroke:var(--card);stroke-width:3}
+.c-lab{fill:var(--ink);font:700 13px Rubik,sans-serif}
+.dgames{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:0 18px}
+.dgames li{display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px solid var(--line);font-size:14px}
+.dgames time{color:var(--mute);font-size:13px;white-space:nowrap}
+
+/* ---------- toast ---------- */
+#toast{position:fixed;left:50%;bottom:20px;z-index:10;transform:translate(-50%,10px);width:max-content;max-width:calc(100vw - 24px);
+  background:#1f3d12;color:#fff;padding:12px 16px;border-radius:12px;font-size:15px;box-shadow:0 6px 24px rgba(0,0,0,.3);
+  opacity:0;visibility:hidden;transition:opacity .2s,transform .2s,visibility .2s}
+#toast.on{opacity:1;visibility:visible;transform:translate(-50%,0)}
+
+@media (max-width:860px){main .wrap{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:600px){
+  .wrap{padding:0 12px}
+  header .wrap{padding-top:20px;gap:18px}
+  main .wrap{gap:16px;padding-top:16px}
+  .side{gap:16px}
+  main section{padding:14px 12px;border-radius:14px}
+  .tbl{font-size:14px}.tbl td,.tbl th{padding:8px 5px}.elo{font-size:16px}
+  .hide-s{display:none}
+  .podium{gap:8px}.pod{padding:12px 6px;border-radius:12px}.pod.p1{padding-top:18px;padding-bottom:16px}.pod.p2{padding-top:14px}.pod .sub{font-size:12px}
+  .pod .crown{width:24px;height:24px}
+  #chart{height:200px}
+  .stats{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.stat{padding:6px 10px}.stat dd{font-size:17px}
+  .dgames{grid-template-columns:minmax(0,1fr)}
+  .dhead .btn{padding:8px 12px;font-size:14px}
+}
+@media (max-width:400px){.hide-xs{display:none}.feed li{gap:6px}}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+}
+.dur{display:block;color:var(--mute);font-size:13px;white-space:nowrap}
+/* Colonnes secondaires masquées selon la place réelle du tableau (pas seulement l’écran). */
+.tw{container:tw/inline-size}
+@container tw (max-width:600px){.hide-s{display:none}}
+@container tw (max-width:400px){.hide-xs{display:none}}
+.rec{display:inline-flex;align-items:center;gap:12px;margin-top:14px;padding:8px 16px 8px 8px;border-radius:999px;background:rgba(0,0,0,.25);color:#fff}
+.rec:empty{display:none}
+.rec .lbl{display:block;font-size:12px;color:#dcefc9;letter-spacing:.02em}
+.rec .who{display:inline;margin-right:8px}
+.rec .sub{color:#dcefc9 !important}
+.rec .apple{flex:none;width:58px;height:58px;border-radius:50%;display:grid;place-items:center;background:var(--red);color:#fff;font:800 24px Rubik,sans-serif;box-shadow:inset 0 -6px 0 rgba(0,0,0,.15)}
+.rec .who{font:700 20px/1.2 Rubik,sans-serif}.rec .sub{color:var(--mute);font-size:14px}
+.recb{color:var(--red);font-size:13px;margin-left:4px}
+
+.msgs{list-style:none;margin:0 0 10px;padding:0;max-height:340px;overflow:auto;display:grid;gap:6px}
+.msgs li{padding:7px 10px;border-radius:10px;background:var(--soft);overflow-wrap:anywhere}
+.msgs li.tome{outline:2px solid var(--blue)}
+.msgs .mh{display:flex;gap:8px;align-items:baseline;font-size:13px;color:var(--mute)}.msgs .mh b{color:var(--ink);font-size:14px}
+.mention{color:var(--blue);font-weight:700}
+.chatf,.loginf{display:flex;flex-wrap:wrap;gap:8px;align-items:center;position:relative}
+.chatf input,.loginf input{flex:1 1 160px;font-size:16px;padding:9px 11px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+.ment{position:absolute;bottom:100%;left:0;display:flex;flex-wrap:wrap;gap:6px;padding:6px;background:var(--card);border:1px solid var(--line);border-radius:10px;margin-bottom:4px}
+.ment button{font:600 14px Roboto,sans-serif;padding:6px 10px;border-radius:8px;border:0;background:var(--soft);color:var(--ink);cursor:pointer}
+.chatwho button{background:none;border:0;color:inherit;text-decoration:underline;cursor:pointer;font:inherit}
+.shot{margin:10px 0}.shot img{display:block;max-width:100%;border-radius:10px;border:1px solid var(--line)}.shot figcaption{font-size:13px;color:var(--mute);margin-top:4px}
+.fold-body{position:relative;max-height:230px;overflow:hidden}
+.fold-body::after{content:"";position:absolute;left:0;right:0;bottom:0;height:70px;background:linear-gradient(transparent,var(--card));pointer-events:none}
+.fold.open .fold-body{max-height:none;overflow:visible}.fold.open .fold-body::after{display:none}
+.foldbtn{margin-top:10px;width:100%}
+.fold.tall .fold-body{max-height:330px}
+.fold.open .fold-body,.fold.tall.open .fold-body{max-height:none;overflow:visible}
+.fold.short .fold-body::after,.fold.short .foldbtn{display:none}
+#chat{position:fixed;right:16px;bottom:76px;z-index:50;width:min(380px,calc(100vw - 32px));max-height:min(560px,calc(100vh - 110px));display:flex;flex-direction:column;box-shadow:0 14px 40px rgba(0,0,0,.35)}
+#chat[hidden]{display:none}
+#chat .msgs{flex:1 1 auto;max-height:none;min-height:120px}
+.chathead{display:flex;align-items:center;justify-content:space-between}.chathead h2{margin:0}
+.chatx{border:0;background:var(--soft);color:var(--ink);width:36px;height:36px;border-radius:50%;cursor:pointer;font-size:16px}
+.chatbtn{position:fixed;right:16px;bottom:16px;z-index:51;border:0;border-radius:999px;padding:12px 18px;font:700 16px Roboto,sans-serif;background:var(--blue);color:#fff;cursor:pointer;box-shadow:0 8px 24px rgba(0,0,0,.3)}
+.chatbtn:focus-visible,.chatx:focus-visible{outline:3px solid var(--lime);outline-offset:2px}
+.unread{display:inline-grid;place-items:center;min-width:22px;height:22px;padding:0 6px;margin-left:4px;border-radius:999px;background:var(--red);font-size:13px}
+.unread[hidden]{display:none}
+@media (max-width:600px){#chat{right:8px;left:8px;width:auto;bottom:70px;max-height:calc(100vh - 90px)}}
+.mainc{display:grid;gap:24px;align-content:start;min-width:0}
+@media (max-width:600px){.mainc{gap:16px}}
+.av{display:inline-grid;place-items:center;flex:none;width:26px;height:26px;border-radius:50%;object-fit:cover;vertical-align:middle;margin-right:8px;font:700 12px Rubik,sans-serif;color:#fff;background:var(--g2)}
+.pod .av{width:46px;height:46px;font-size:18px;margin:0 auto 6px;display:grid}
+.msgs li{display:flex;gap:8px}.msgs .mb{min-width:0;flex:1}
+.msgs .mimg{display:block;max-width:100%;max-height:260px;border-radius:8px;margin-top:6px;cursor:zoom-in}
+.imgbtn{border:1px solid var(--line);background:var(--soft);border-radius:10px;width:44px;height:42px;font-size:18px;cursor:pointer}
+.avbtn{padding:6px 10px;font-size:13px;margin-left:auto;margin-right:8px}
+.who .nmb{display:inline-flex;align-items:center}
+.adm{display:inline-flex;gap:4px;margin-left:8px}.adm button,.mdel{border:0;background:var(--soft);border-radius:8px;cursor:pointer;padding:3px 6px;font-size:13px}
+.mdel{margin-left:auto}.admbar{margin-top:10px;display:flex;flex-wrap:wrap;gap:8px}
+.btn.danger{color:var(--red);border-color:var(--red)}
+.admtag{color:var(--red)}
+.peek{position:fixed;right:16px;bottom:72px;z-index:49;display:grid;gap:8px;width:min(320px,calc(100vw - 32px))}
+.peekc{position:relative;display:flex;gap:8px;align-items:flex-start;padding:9px 34px 9px 10px;border-radius:14px;background:var(--card);border:1px solid var(--line);box-shadow:0 8px 22px rgba(0,0,0,.3);cursor:pointer;font-size:14px;line-height:1.35}
+.peekc .pt{min-width:0;display:grid;overflow-wrap:anywhere}.peekc .pt b{font-size:13px}
+.peekc .x{position:absolute;top:6px;right:6px;width:24px;height:24px;border:0;border-radius:50%;background:var(--soft);color:var(--ink);cursor:pointer;font-size:12px}
+.peekc .x:focus-visible{outline:2px solid var(--lime)}
+@media (max-width:600px){.peek{right:8px;left:8px;width:auto}.peekc:nth-child(-n+1):not(:last-child){display:none}}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="top">
+      <div>
+        <h1>Snake Ranked</h1>
+        <ul class="tag" aria-label="Mode classé"><li>Google Snake</li><li>Petit terrain</li><li>Murs</li><li>1 pomme</li><li>Vitesse normale</li></ul>
+        <div id="rec" class="rec" aria-label="Record de pommes"></div>
+      </div>
+      <div>
+        <div class="live" id="live"><span class="dot" aria-hidden="true"></span><span id="livetxt">Chargement…</span></div>
+        <a class="howlink" href="#join">Comment jouer ?</a>
+      </div>
+    </div>
+    <div class="podium" id="podium" aria-label="Podium"></div>
+  </div>
+  <svg class="snake" viewBox="0 0 1200 54" preserveAspectRatio="none" aria-hidden="true">
+    <path d="M-10 34 C 120 8, 220 52, 360 30 S 600 10, 760 30 S 1010 46, 1080 26" fill="none" stroke="#4e7cf6" stroke-width="16" stroke-linecap="round"/>
+    <circle cx="1082" cy="26" r="15" fill="#4e7cf6"/><circle cx="1088" cy="21" r="5" fill="#fff"/><circle cx="1090" cy="21" r="2.4" fill="#1b1b1b"/>
+    <circle cx="1150" cy="27" r="11" fill="#e7471d"/><path d="M1150 16 q4 -7 9 -6" stroke="#4a752c" stroke-width="3" fill="none"/>
+  </svg>
+</header>
+
+<main>
+  <div class="wrap">
+    <section id="detail" aria-labelledby="dname" hidden></section>
+    <div class="mainc">
+    <section class="fold tall" aria-labelledby="h-board">
+      <h2 id="h-board">Classement</h2>
+      <div class="scroll tw">
+        <table class="tbl">
+          <caption class="sr">Classement elo, cliquer sur un joueur pour voir son historique</caption>
+          <thead><tr><th scope="col">#</th><th scope="col">Joueur</th><th scope="col" class="n">Elo</th><th scope="col" class="n" title="Variation sur 24 heures">24 h</th><th scope="col" class="n hide-xs">Parties</th><th scope="col" class="n">Record</th><th scope="col" class="n hide-s">Moyenne</th><th scope="col" class="n hide-xs" title="Temps de jeu total, entraînement compris">Temps de jeu</th><th scope="col" class="hide-s">Dernière partie</th></tr></thead>
+          <tbody id="tb"><tr><td colspan="9" class="empty">Chargement…</td></tr></tbody>
+        </table>
+      </div>
+    </section>
+      <section class="fold" aria-labelledby="h-feed">
+        <h2 id="h-feed">Dernières parties</h2>
+        <ul class="feed" id="feed"><li class="empty">Chargement…</li></ul>
+        <button type="button" class="btn ghost more" id="feedmore" aria-controls="feed" hidden></button>
+      </section>
+    </div>
+    <section id="chat" aria-labelledby="h-chat" hidden>
+      <div class="chathead"><h2 id="h-chat">Discussion</h2><button type="button" class="btn ghost avbtn" id="avbtn" hidden title="Choisir ma photo de profil">Ma photo</button><button type="button" class="chatx" id="chatclose" aria-label="Fermer la discussion">✕</button></div>
+      <ul class="msgs" id="msgs" aria-live="polite"><li class="empty">Chargement…</li></ul>
+      <form id="chatf" class="chatf" hidden autocomplete="off">
+        <div class="ment" id="ment" hidden></div>
+        <button type="button" class="imgbtn" id="imgbtn" title="Envoyer une image" aria-label="Envoyer une image">📷</button>
+        <input id="chatin" maxlength="500" placeholder="Écris un message… (@ pour mentionner un joueur)" aria-label="Message">
+        <button class="btn" type="submit">Envoyer</button>
+      </form>
+      <p class="muted chatwho" id="chatwho" hidden></p>
+      <form id="pinf" class="loginf" hidden autocomplete="off">
+        <span class="muted">Changer mon code secret (tous tes appareils seront déconnectés) :</span>
+        <input id="pold" type="password" placeholder="Code actuel" autocomplete="current-password" aria-label="Code actuel">
+        <input id="pnew" type="password" placeholder="Nouveau code (4 caractères min.)" autocomplete="new-password" aria-label="Nouveau code">
+        <button class="btn" type="submit">Valider</button>
+      </form>
+      <input type="file" id="imgfile" accept="image/png,image/jpeg,image/webp,image/gif" hidden>
+      <input type="file" id="avfile" accept="image/png,image/jpeg,image/webp" hidden>
+      <form id="loginf" class="loginf" autocomplete="on">
+        <span class="muted">Connecte-toi pour écrire (même pseudo et code que dans le jeu) :</span>
+        <input id="lname" placeholder="Pseudo" maxlength="20" autocomplete="username" aria-label="Pseudo">
+        <input id="lpin" type="password" placeholder="Code secret" autocomplete="current-password" aria-label="Code secret">
+        <button class="btn" type="submit">Se connecter</button>
+      </form>
+    </section>
+    <div class="side">
+      <section id="join" class="fold" aria-labelledby="h-join">
+        <h2 id="h-join">Comment jouer</h2>
+        <ol class="steps">
+          <li><b>Sur ordinateur :</b> installe l’extension <a href="https://www.tampermonkey.net/" target="_blank" rel="noopener">Tampermonkey</a> (onglet de ton navigateur, bouton vert <b>Aller au magasin</b>, puis « Ajouter à Chrome »).
+            <figure class="shot"><img src="img/tm-download.jpg" alt="Site tampermonkey.net : bouton Aller au magasin entouré" loading="lazy"><figcaption>Sur tampermonkey.net : « Aller au magasin ». Attention, le gros bandeau « Télécharger ici » au-dessus est une publicité.</figcaption></figure>
+            <b>Important (Chrome / Edge) :</b> va dans <code>chrome://extensions</code>, clique sur <b>Détails</b> sous Tampermonkey et active <b>Autoriser les scripts utilisateur</b> (sur certaines versions : le <b>Mode développeur</b> en haut à droite). Sans ça, le script ne se lance pas.
+            <figure class="shot"><img src="img/tm-allow.png" alt="Schéma : page Détails de Tampermonkey avec l’option Autoriser les scripts utilisateur activée" loading="lazy"><figcaption>Schéma : l’option à activer dans « Gérer l’extension ».</figcaption></figure>
+            Puis <a class="btn" id="us" href="#">Installer le script</a> et confirme avec « Installer » dans Tampermonkey.</li>
+          <li><b>Sans extension ou sur téléphone :</b> utilise le favori.
+            <div class="btnrow"><a class="bm" id="bm" href="#" title="Glisse-moi dans ta barre de favoris">Snake Ranked</a><button type="button" class="btn ghost" id="bmcopy">Copier le lien du favori</button></div>
+            <textarea id="bmtext" class="bmtext" readonly rows="3" aria-label="Lien du favori à copier" hidden></textarea>
+            <span class="muted">Glisse le bouton vert dans ta barre de favoris, puis clique sur ce favori une fois sur la page du jeu.</span>
+            <details><summary>Sur téléphone</summary>
+              <p class="muted">Appuie sur « Copier le lien du favori », ajoute n’importe quelle page à tes favoris, puis modifie ce favori : nomme-le « Snake Ranked » et remplace son adresse par le lien copié. Sur la page du jeu, tape « Snake Ranked » dans la barre d’adresse et choisis le favori dans les suggestions.</p>
+            </details>
+          </li>
+          <li>Ouvre <a href="https://www.snake.fr/jeux/google-snake" target="_blank" rel="noopener">snake.fr/jeux/google-snake</a> et connecte-toi dans le panneau vert (pseudo + code secret).</li>
+          <li>Dans les réglages ⚙️ du jeu, choisis <b>Murs</b> + <b>Petit terrain</b>, 1 pomme, vitesse normale. Joue : chaque partie est enregistrée automatiquement. Les réglages reviennent à zéro à chaque rechargement de la page.
+            <figure class="shot"><img src="img/snake-settings.png" alt="Réglages de Google Snake : Murs et Petit terrain entourés" loading="lazy"><figcaption>Ouvre ⚙️, clique sur les murs (2ᵉ ligne) et le petit carré (5ᵉ ligne). Les autres lignes restent sur le 1ᵉʳ choix.</figcaption></figure>
+            <figure class="shot"><img src="img/panel-ok.png" alt="Panneau vert affichant Réglages OK" loading="lazy"><figcaption>Quand c’est bon, le panneau vert affiche « Réglages OK ».</figcaption></figure></li>
+          <li>Pour t’entraîner sans risquer ton elo, clique sur <b>Entraînement</b> dans le panneau vert : tous les réglages sont permis, et ton temps de jeu est quand même compté. Reviens sur <b>Classé</b> pour les vraies parties.</li>
+        </ol>
+      </section>
+      <section class="fold" aria-labelledby="h-rules">
+        <h2 id="h-rules">Barème</h2>
+        <ol class="rules" id="rules" aria-label="Points d’elo selon le nombre de pommes"></ol>
+        <div class="axis" id="axis" aria-hidden="true"></div>
+        <p class="muted">Tout le monde démarre à 1000 : on descend en dessous si on est nul, on monte au-dessus si on est fort. Au-delà de 38 pommes : +10 par pomme (39 → +100, 40 → +110…). Quitter ou recharger la page en pleine partie compte quand même.</p>
+      </section>
+    </div>
+  </div>
+</main>
+<div id="peek" class="peek" aria-live="polite"></div>
+<button type="button" id="chatbtn" class="chatbtn" aria-controls="chat" aria-expanded="false">💬 Discussion <span id="unread" class="unread" hidden></span></button>
+<div id="toast" role="status" aria-live="polite"></div>
+<noscript><p style="text-align:center">Active JavaScript pour voir le classement.</p></noscript>
+
+<script>
+{
+const CFG = __CONFIG__;
+const LINKS = __LINKS__;
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const num = v => { if (v === null || v === undefined || v === '' || typeof v === 'boolean') return null; const n = Number(v); return Number.isFinite(n) ? n : null; };
+const int = v => { const n = num(v); return n === null ? null : Math.round(n); };
+const sign = n => n > 0 ? '+' + n : n < 0 ? '−' + Math.abs(n) : '0';
+const cls = n => n > 0 ? 'up' : n < 0 ? 'down' : 'flat';
+const fmt1 = n => n === null ? '—' : n.toLocaleString('fr-FR', {maximumFractionDigits: 1});
+const plural = (n, w) => n + ' ' + w + (n > 1 ? 's' : '');
+const same = (a, b) => a != null && b != null && String(a).toLowerCase() === String(b).toLowerCase();
+const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+let board = [], feed = [], loadedOnce = false, busy = false, feedAll = false;
+const FEED_SHORT = 10;
+let selected = null, history = null, detailToken = 0, chartRO = null, chartW = 0;
+
+/* ---------- données ---------- */
+const list = (x, f) => Array.isArray(x) ? x.filter(o => o && typeof o === 'object').map(f) : [];
+// Photo de profil : seulement des data URL d'images (jamais de SVG), sinon initiale colorée.
+const SAFE_IMG = /^data:image\/(png|jpeg|webp|gif);base64,[A-Za-z0-9+/=]+$/;
+const hue = n => [...String(n)].reduce((a, c) => (a * 31 + c.charCodeAt(0)) % 360, 7);
+function avatarHTML(name, src){
+  if (src && SAFE_IMG.test(src)) return `<img class="av" src="${src}" alt="">`;
+  return `<span class="av" style="background:hsl(${hue(name)} 45% 42%)" aria-hidden="true">${esc(String(name).charAt(0).toUpperCase())}</span>`;
+}
+const avatarOf = n => { const p = board.find(x => x.name.toLowerCase() === String(n).toLowerCase()); return avatarHTML(n, p && p.avatar); };
+const normPlayer = r => ({
+  name: String(r.name ?? '?'), elo: int(r.elo) ?? 1000, games: int(r.games) ?? 0, best: int(r.best) ?? 0,
+  avg: num(r.avg_score), last: r.last_played || null, d24: int(r.delta_24h) ?? 0, lastDelta: int(r.last_delta), sd: num(r.stddev_score),
+  play: int(r.playtime_ms) ?? 0, practice: int(r.practice_games) ?? 0, avatar: typeof r.avatar === 'string' ? r.avatar : null
+});
+// Temps de jeu total : « 45 min », « 3 h 12 ».
+const playTxt = ms => { const m = Math.round((ms || 0) / 60000); return !ms ? '—' : m < 1 ? '< 1 min' : m < 60 ? m + ' min' : Math.floor(m / 60) + ' h ' + String(m % 60).padStart(2, '0'); };
+// Rang avec ex æquo (même elo = même rang), comme le serveur.
+const rankOf = i => 1 + board.filter(x => x.elo > board[i].elo).length;
+const normGame = g => ({
+  name: String(g.name ?? '?'), score: int(g.score) ?? 0, delta: int(g.delta) ?? 0, elo: int(g.elo_after),
+  quit: g.quit === true || g.quit === 't' || g.quit === 'true', at: g.created_at || null, dur: int(g.duration_ms), id: int(g.id)
+});
+const isAdmin = () => !!(typeof me !== 'undefined' && me && me.admin);
+// Durée de partie lisible (« 1 min 05 ») : aide à repérer un score envoyé à la main.
+const durTxt = ms => ms == null || ms < 0 ? '' : ms < 60000 ? Math.round(ms / 1000) + ' s' : Math.floor(ms / 60000) + ' min ' + String(Math.round(ms % 60000 / 1000)).padStart(2, '0');
+
+async function rpc(fn, args){
+  const key = String(CFG.supabaseKey || '');
+  const headers = {'Content-Type': 'application/json', apikey: key};
+  if (/^eyJ/.test(key)) headers.Authorization = 'Bearer ' + key;
+  const r = await fetch(String(CFG.supabaseUrl || '').replace(/\/+$/, '') + '/rest/v1/rpc/' + fn, {method: 'POST', headers, body: JSON.stringify(args || {})});
+  if (!r.ok) { const b = await r.json().catch(() => null); throw new Error((b && b.message) || ('Erreur ' + r.status)); }
+  return r.json();
+}
+
+/* ---------- dates ---------- */
+const when = ts => { if (!ts) return null; const d = new Date(ts); return isNaN(d) ? null : d; };
+function ago(ts){
+  const d = when(ts); if (!d) return '—';
+  const s = (Date.now() - d) / 1000;
+  if (s < 60) return 'à l’instant';
+  if (s < 3600) return 'il y a ' + Math.floor(s / 60) + ' min';
+  if (s < 86400) return 'il y a ' + Math.floor(s / 3600) + ' h';
+  if (s < 7 * 86400) return 'il y a ' + Math.floor(s / 86400) + ' j';
+  return d.toLocaleDateString('fr-FR', {day: 'numeric', month: 'short'});
+}
+const full = ts => { const d = when(ts); return d ? d.toLocaleString('fr-FR', {dateStyle: 'medium', timeStyle: 'short'}) : ''; };
+const timeTag = ts => `<time datetime="${esc(when(ts) ? when(ts).toISOString() : '')}" title="${esc(full(ts))}">${esc(ago(ts))}</time>`;
+
+/* ---------- liens d'installation ---------- */
+$('us').href = LINKS.userscript || '#';
+$('bm').href = LINKS.bookmarklet || '#';
+let toastTimer = 0;
+function toast(msg){
+  const t = $('toast'); t.textContent = msg; t.classList.add('on');
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('on'), 5000);
+}
+$('bm').addEventListener('click', e => {
+  e.preventDefault();
+  toast('Glisse ce bouton dans ta barre de favoris (pas besoin de cliquer ici). Sur téléphone, utilise « Copier le lien du favori ».');
+});
+$('bmcopy').addEventListener('click', async () => {
+  try {
+    if (!navigator.clipboard) throw new Error('no clipboard');
+    await navigator.clipboard.writeText(LINKS.bookmarklet || '');
+    $('bmtext').hidden = true;
+    toast('Copié ! Colle ce lien comme adresse d’un nouveau favori.');
+  } catch (e) {
+    const ta = $('bmtext');
+    ta.value = LINKS.bookmarklet || ''; ta.hidden = false; ta.focus(); ta.select();
+    toast('Copie automatique refusée : sélectionne le texte affiché et copie-le.');
+  }
+});
+
+/* ---------- barème ---------- */
+const TABLE = [-15,-14,-13,-12,-10,-8,-6,-4,-2,-1,0,0,0,0,0,5,8,11,14,17,20,23,26,29,32,35,40,45,50,55,60,70,80,90]; // 5 à 38 pommes
+function delta(score){ return score < 5 ? 0 : score <= 38 ? TABLE[score - 5] : 90 + 10 * (score - 38); }
+(function renderRules(){
+  const RULES = [[0,4], ...TABLE.map((_, k) => [k + 5, k + 5]), [39, 41]];
+  const ds = RULES.map(([a]) => delta(a));
+  const lo = Math.min(0, ...ds), hi = Math.max(0, ...ds), span = hi - lo || 1, z = -lo / span * 100;
+  $('rules').style.setProperty('--z', z + '%');
+  $('rules').innerHTML = RULES.map(([a, b], i) => {
+    const d = ds[i], w = Math.abs(d) / span * 100;
+    const bar = d > 0 ? `<i class="bar pos" style="left:${z}%;width:${w}%"></i>`
+      : d < 0 ? `<i class="bar neg" style="right:${100 - z}%;width:${w}%"></i>`
+      : `<i class="bar nil" style="left:${z}%"></i>`;
+    return `<li class="rule"><span>${a === b ? a : b === 41 ? a + '+' : a + '–' + b}<span class="sr"> pommes :</span></span><span class="track" aria-hidden="true">${bar}</span><b class="${cls(d)}">${sign(d)}</b></li>`;
+  }).join('');
+  $('axis').innerHTML = `<span>pommes</span><span><i style="left:0">${sign(lo)}</i><i style="left:${z}%;transform:translateX(-50%)">0</i><i style="right:0">${sign(hi)}</i></span><b>elo</b>`;
+})();
+
+/* ---------- rendu ---------- */
+const errMsg = () => /COLLE|PASTE/i.test(String(CFG.supabaseUrl)) ? 'Config Supabase manquante (voir README).' : 'Connexion impossible.';
+
+// Re-render a container without losing keyboard focus on a player button.
+function keepFocus(container, render){
+  const a = document.activeElement;
+  const n = a && container.contains(a) && a.dataset ? a.dataset.n : undefined;
+  render();
+  if (n !== undefined) {
+    const t = [...container.querySelectorAll('button[data-n]')].find(b => b.dataset.n === n);
+    if (t) t.focus({preventScroll: true});
+  }
+}
+
+function renderPodium(){
+  const el = $('podium');
+  const top = board.slice(0, 3);
+  if (!top.length) {
+    el.innerHTML = loadedOnce ? '<p class="pod-empty">Aucun joueur pour l’instant. <a href="#join">Sois le premier à jouer !</a></p>' : '';
+    return;
+  }
+  const order = top.length === 3 ? [1, 0, 2] : top.length === 2 ? [1, 0] : [0];
+  const crown = '<svg class="crown" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="19" r="11" fill="#e7471d"/><path d="M16 9q3-6 9-5" stroke="#4a752c" stroke-width="3" fill="none" stroke-linecap="round"/><circle cx="12" cy="15" r="3" fill="#fff" opacity=".45"/></svg>';
+  el.innerHTML = order.map(i => {
+    const r = top[i], place = i + 1, rank = rankOf(i), pos = rank === 1 ? '1er' : rank + 'e';
+    const sub = r.games ? `record ${r.best} · ${plural(r.games, 'partie')}` : 'aucune partie';
+    return `<button type="button" class="pod p${place}" data-n="${esc(r.name)}" aria-label="${esc(pos + ' : ' + r.name + ', ' + r.elo + ' elo, ' + sub)}">${place === 1 ? crown : ''}<span class="pos">${pos}</span>${avatarHTML(r.name, r.avatar)}<span class="nm">${esc(r.name)}</span><span class="el">${r.elo}<small>elo</small></span><span class="sub">${esc(sub)}</span></button>`;
+  }).join('');
+}
+
+function renderTable(){
+  const tb = $('tb');
+  if (!board.length) {
+    tb.innerHTML = `<tr><td colspan="9" class="empty">${loadedOnce ? 'Aucun joueur pour l’instant. Lance une partie pour apparaître ici !' : esc(errMsg()) + ' <button type="button" class="btn ghost retry" id="retry">Réessayer</button>'}</td></tr>`;
+    return;
+  }
+  tb.innerHTML = board.map((r, i) => {
+    const sel = selected && same(selected, r.name);
+    return `<tr class="row${sel ? ' sel' : ''}" data-n="${esc(r.name)}">
+      <td class="rk">${rankOf(i) <= 3 ? `<b class="r${rankOf(i)}">${rankOf(i)}</b>` : rankOf(i)}</td>
+      <td class="who"><button type="button" class="nmb" data-n="${esc(r.name)}" aria-pressed="${sel ? 'true' : 'false'}" title="Voir l’historique de ${esc(r.name)}">${avatarHTML(r.name, r.avatar)}${esc(r.name)}</button>${recBest && r.games && r.best === recBest ? '<span class="recb" title="Record de pommes">🍎</span>' : ''}</td>
+      <td class="n elo">${r.elo}</td>
+      <td class="n ${cls(r.d24)}">${r.d24 ? sign(r.d24) : '·'}</td>
+      <td class="n hide-xs">${r.games}</td>
+      <td class="n">${r.games ? r.best : '—'}</td>
+      <td class="n hide-s">${fmt1(r.avg)}</td>
+      <td class="n hide-xs" title="${r.practice ? esc(r.practice + ' partie' + (r.practice > 1 ? 's' : '') + ' d’entraînement') : ''}">${playTxt(r.play)}</td>
+      <td class="hide-s">${timeTag(r.last)}</td></tr>`;
+  }).join('');
+}
+
+function renderFeed(){
+  const el = $('feed');
+  if (!feed.length) {
+    $('feedmore').hidden = true;
+    el.innerHTML = `<li class="empty">${loadedOnce ? 'Pas encore de partie.' : esc(errMsg())}</li>`;
+    return;
+  }
+  const more = $('feedmore');
+  more.hidden = feed.length <= FEED_SHORT;
+  more.textContent = feedAll ? 'Afficher moins' : 'Afficher les ' + feed.length + ' dernières';
+  more.setAttribute('aria-expanded', String(feedAll));
+  el.innerHTML = (feedAll ? feed : feed.slice(0, FEED_SHORT)).map(g => `<li><span class="who"><button type="button" class="nmb" data-n="${esc(g.name)}">${esc(g.name)}</button> · ${plural(g.score, 'pomme')}${durTxt(g.dur) ? ' <span class="dur">en ' + esc(durTxt(g.dur)) + '</span>' : ''}${g.quit ? '<span class="q">quittée</span>' : ''}</span>
+    <span class="pill ${cls(g.delta)}" title="${g.elo !== null ? 'elo après : ' + g.elo : ''}">${sign(g.delta)}</span>${timeTag(g.at)}</li>`).join('');
+}
+
+// Record de pommes en une seule partie (parties classées).
+let recBest = 0;
+function renderRecord(){
+  const withGames = board.filter(r => r.games > 0);
+  recBest = withGames.reduce((m, r) => Math.max(m, r.best), 0);
+  const who = withGames.filter(r => r.best === recBest).map(r => r.name);
+  $('rec').innerHTML = recBest
+    ? `<span class="apple">${recBest}</span><span><span class="lbl">Record de pommes</span><span class="who">${who.map(esc).join(', ')}</span><span class="sub">${recBest} pommes en une partie${who.length > 1 ? ' (ex æquo)' : ''}</span></span>`
+    : '<span class="sub">Record de pommes : pas encore de record, à toi de jouer !</span>';
+}
+function renderAll(){
+  renderRecord();
+  keepFocus($('podium'), renderPodium);
+  keepFocus($('tb'), renderTable);
+  keepFocus($('feed'), renderFeed);
+}
+
+function setLive(ok){
+  const live = $('live');
+  live.className = 'live ' + (ok ? 'ok' : 'err');
+  $('livetxt').textContent = ok
+    ? 'Mis à jour à ' + new Date().toLocaleTimeString('fr-FR', {hour: '2-digit', minute: '2-digit'}) + ' · actualisation auto'
+    : errMsg() + (loadedOnce ? ' Données affichées possiblement anciennes.' : '') + ' Nouvel essai dans 30 s.';
+}
+
+/* ---------- fiche joueur ---------- */
+function openPlayer(name){
+  const d = $('detail');
+  const isNew = !same(selected, name) || d.hidden;
+  selected = name;
+  keepFocus($('tb'), renderTable);
+  if (isNew) {
+    history = null; chartW = 0;
+    if (chartRO) { chartRO.disconnect(); chartRO = null; }
+    d.innerHTML = `<div class="dhead"><h2 id="dname" tabindex="-1"></h2><button type="button" class="btn ghost" id="dclose">Fermer</button></div>
+      <dl class="stats" id="dstats"></dl>
+      <div class="chartbox" id="dchart"><p class="muted">Chargement de l’historique…</p></div>
+      <div id="dgames"></div>`;
+    d.hidden = false;
+    $('dclose').addEventListener('click', closePlayer);
+    renderStats();
+    d.scrollIntoView({behavior: reduced() ? 'auto' : 'smooth', block: 'start'});
+    $('dname').focus({preventScroll: true});
+  }
+  loadHistory();
+}
+
+function closePlayer(){
+  const name = selected;
+  selected = null; history = null; detailToken++;
+  if (chartRO) { chartRO.disconnect(); chartRO = null; }
+  const d = $('detail'); d.hidden = true; d.innerHTML = '';
+  renderTable();
+  const b = [...$('tb').querySelectorAll('button[data-n]')].find(x => same(x.dataset.n, name));
+  if (b) b.focus();
+}
+
+function renderStats(){
+  if (!selected || !$('dstats')) return;
+  const idx = board.findIndex(x => same(x.name, selected));
+  const r = board[idx];
+  const h = history || [];
+  const games = r ? r.games : h.length;
+  const best = r ? r.best : h.reduce((m, g) => Math.max(m, g.score), 0);
+  const elo = r ? r.elo : (h.length ? h[h.length - 1].elo ?? 1000 : 1000);
+  const avg = r ? r.avg : (h.length ? h.reduce((s, g) => s + g.score, 0) / h.length : null);
+  const last = r ? r.lastDelta : (h.length ? h[h.length - 1].delta : null);
+  $('dname').innerHTML = '<span class="dn">' + esc(r ? r.name : selected) + '</span>' + (idx >= 0 ? '<span class="rank">' + (rankOf(idx) === 1 ? '1er' : rankOf(idx) + 'e') + ' / ' + board.length + '</span>' : '');
+  const tile = (k, v, c) => `<div class="stat"><dt>${k}</dt><dd${c ? ` class="${c}"` : ''}>${v}</dd></div>`;
+  $('dstats').innerHTML = tile('Elo', elo)
+    + tile('24 h', r && r.d24 ? sign(r.d24) : '·', r ? cls(r.d24) : '')
+    + tile('Parties', games) + tile('Record', games ? best : '—') + tile('Moyenne', fmt1(avg)) + tile('Écart type', r && r.sd != null ? fmt1(r.sd) : '—')
+    + tile('Dernière', last === null || last === undefined ? '—' : sign(last), last ? cls(last) : '')
+    + tile('Temps de jeu', playTxt(r ? r.play : 0)) + tile('Entraînements', r ? r.practice : 0);
+}
+
+async function loadHistory(){
+  const token = ++detailToken, name = selected;
+  try {
+    const h = list(await rpc('get_player_history', {p_name: name}), normGame);
+    if (token !== detailToken || !same(selected, name)) return;
+    const changed = !history || history.length !== h.length || JSON.stringify(history) !== JSON.stringify(h);
+    history = h;
+    if (changed) renderHistory();
+    renderStats();
+  } catch (e) {
+    if (token !== detailToken || !$('dchart')) return;
+    if (!history) $('dchart').innerHTML = '<p class="muted">Impossible de charger l’historique. Nouvel essai à la prochaine actualisation.</p>';
+  }
+}
+
+function renderHistory(){
+  const box = $('dchart'); if (!box) return;
+  const h = history || [];
+  if (!h.length) {
+    if (chartRO) { chartRO.disconnect(); chartRO = null; }
+    box.innerHTML = '<p class="muted">Aucune partie jouée pour l’instant.</p>';
+    $('dgames').innerHTML = '';
+    return;
+  }
+  if (!$('chart')) box.innerHTML = '<svg id="chart" role="img"></svg>';
+  chartW = 0; drawChart();
+  if (!chartRO && typeof ResizeObserver === 'function') {
+    chartRO = new ResizeObserver(() => drawChart());
+    chartRO.observe(box);
+  }
+  const recent = h.slice(-10).reverse();
+  $('dgames').innerHTML = `<h3>Dernières parties</h3><ul class="dgames">${recent.map(g => `<li><span>${plural(g.score, 'pomme')}${g.quit ? '<span class="q">quittée</span>' : ''} · <b class="${cls(g.delta)}">${sign(g.delta)}</b>${g.elo !== null ? ' → ' + g.elo : ''}</span>${timeTag(g.at)}${isAdmin() && g.id ? `<span class="adm"><button type="button" data-edit="${g.id}" data-s="${g.score}" title="Modifier le score">✏️</button><button type="button" data-delg="${g.id}" title="Supprimer la partie">🗑</button></span>` : ''}</li>`).join('')}</ul>${isAdmin() ? '<div class="admbar"><button type="button" class="btn ghost" id="admadj">Ajuster l’elo de ce joueur…</button> <button type="button" class="btn ghost danger" id="admdelp">Supprimer ce joueur…</button></div>' : ''}`;
+}
+
+function niceStep(x){
+  const p = Math.pow(10, Math.floor(Math.log10(x))), f = x / p;
+  return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 5 ? 5 : 10) * p;
+}
+
+function drawChart(){
+  const svg = $('chart'), h = history;
+  if (!svg || !svg.isConnected || !h || !h.length) return;
+  const W = Math.round(svg.clientWidth), H = Math.round(svg.clientHeight) || 240;
+  if (!W || W === chartW) return;
+  chartW = W;
+  // Elo curve: start value then elo after each game (fills gaps with running sum).
+  // Historique complet (< 500 parties) : la courbe part de 1000. Sinon, on la reconstruit.
+  const start = h.length < 500 || h[0].elo === null ? 1000 : Math.max(0, h[0].elo - h[0].delta);
+  const vs = [start];
+  h.forEach(g => vs.push(g.elo !== null ? g.elo : vs[vs.length - 1] + g.delta));
+  let lo = Math.min(...vs), hi = Math.max(...vs);
+  const step = niceStep(Math.max(10, (hi - lo) / 4));
+  lo = Math.floor(lo / step) * step; hi = Math.ceil(hi / step) * step;
+  if (hi === lo) { lo -= step; hi += step; }
+  const L = 46, R = 18, T = 14, B = 26, n = vs.length;
+  const x = i => L + (W - L - R) * (n < 2 ? .5 : i / (n - 1));
+  const y = v => T + (H - T - B) * (1 - (v - lo) / (hi - lo));
+  let out = '';
+  for (let t = lo; t <= hi + 1e-9; t += step) out += `<line class="c-grid" x1="${L}" x2="${W - R}" y1="${y(t)}" y2="${y(t)}"/><text class="c-tick" x="${L - 8}" y="${y(t) + 4}" text-anchor="end">${t}</text>`;
+  if (start >= lo && start <= hi) out += `<line class="c-base" x1="${L}" x2="${W - R}" y1="${y(start)}" y2="${y(start)}"/>`;
+  const line = vs.map((v, i) => (i ? 'L' : 'M') + x(i).toFixed(1) + ' ' + y(v).toFixed(1)).join(' ');
+  out += `<path class="c-area" d="${line} L${x(n - 1).toFixed(1)} ${y(lo)} L${x(0).toFixed(1)} ${y(lo)} Z"/><path class="c-line" d="${line}"/>`;
+  if (n <= 80) {
+    const r = W < 480 ? 3 : 4;
+    out += h.map((g, i) => `<circle class="${g.delta > 0 ? 'c-pos' : g.delta < 0 ? 'c-neg' : 'c-nil'}" cx="${x(i + 1).toFixed(1)}" cy="${y(vs[i + 1]).toFixed(1)}" r="${r}"><title>${esc(plural(g.score, 'pomme') + ' · ' + sign(g.delta) + ' → ' + vs[i + 1] + (g.at ? ' · ' + full(g.at) : ''))}</title></circle>`).join('');
+  }
+  const lx = x(n - 1), ly = y(vs[n - 1]);
+  out += `<circle class="c-last" cx="${lx}" cy="${ly}" r="6"/><text class="c-lab" x="${lx - 10}" y="${ly < T + 22 ? ly + 22 : ly - 12}" text-anchor="end">${vs[n - 1]}</text>`;
+  const d0 = when(h[0].at), d1 = when(h[h.length - 1].at), df = d => d.toLocaleDateString('fr-FR', {day: 'numeric', month: 'short'});
+  out += `<text class="c-tick" x="${L}" y="${H - 6}">${d0 ? esc(df(d0)) : 'début'}</text><text class="c-tick" x="${W - R}" y="${H - 6}" text-anchor="end">${esc(plural(h.length, 'partie'))}${d1 ? ' · ' + esc(df(d1)) : ''}</text>`;
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  svg.setAttribute('aria-label', `Évolution de l’elo : de ${start} à ${vs[n - 1]} en ${plural(h.length, 'partie')}`);
+  svg.innerHTML = out;
+}
+
+/* ---------- interactions ---------- */
+function bindOpen(container){
+  container.addEventListener('click', e => {
+    if (e.target.closest('#retry')) { refresh(); return; }
+    const t = e.target.closest('[data-n]');
+    if (t && container.contains(t)) openPlayer(t.dataset.n);
+  });
+}
+$('feedmore').addEventListener('click', () => { feedAll = !feedAll; renderFeed(); });
+bindOpen($('podium')); bindOpen($('tb')); bindOpen($('feed'));
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && selected) closePlayer(); });
+
+/* ---------- actualisation ---------- */
+async function refresh(){
+  if (busy) return; busy = true;
+  try {
+    const [b, g] = await Promise.all([rpc('get_leaderboard'), rpc('get_recent_games', {p_limit: 30})]);
+    board = list(b, normPlayer); feed = list(g, normGame); loadedOnce = true;
+    renderAll();
+    setLive(true);
+    if (selected) { renderStats(); loadHistory(); }
+  } catch (e) {
+    if (!loadedOnce) renderAll();
+    setLive(false);
+  } finally { busy = false; }
+}
+/* ---------- discussion ---------- */
+var lastRead = +(localStorage.getItem('snakeRankedPage.read') || 0);
+function updateUnread(){
+  if (!$('chat').hidden && msgs.length) { lastRead = msgs[msgs.length - 1].id; localStorage.setItem('snakeRankedPage.read', String(lastRead)); }
+  const n = msgs.filter(m => m.id > lastRead && (!me || m.name.toLowerCase() !== me.name.toLowerCase())).length;
+  $('unread').hidden = !n; $('unread').textContent = n > 99 ? '99+' : String(n);
+}
+// Vignettes : les 3 derniers messages, au-dessus du bouton, tant qu'on ne les a pas fermées.
+const PEEK_KEY = 'snakeRankedPage.peekHide';
+function renderPeek(){
+  const box = $('peek'); if (!box) return;
+  let hide = []; try { hide = JSON.parse(localStorage.getItem(PEEK_KEY) || '[]'); } catch (e) {}
+  const show = $('chat').hidden ? msgs.slice(-3).filter(m => !hide.includes(m.id)) : [];
+  box.innerHTML = show.map(m => `<div class="peekc" data-open="1">${avatarOf(m.name)}<span class="pt"><b>${esc(m.name)}</b><span>${m.body ? esc(m.body.length > 90 ? m.body.slice(0, 90) + '…' : m.body) : ''}${m.image ? ' 📷 Image' : ''}</span></span><button type="button" class="x" data-hide="${m.id}" aria-label="Fermer ce message">✕</button></div>`).join('');
+}
+$('peek').addEventListener('click', e => {
+  const x = e.target.closest('[data-hide]');
+  if (x) {
+    let hide = []; try { hide = JSON.parse(localStorage.getItem(PEEK_KEY) || '[]'); } catch (err) {}
+    hide.push(+x.dataset.hide); localStorage.setItem(PEEK_KEY, JSON.stringify(hide.slice(-100))); renderPeek(); return;
+  }
+  if (e.target.closest('[data-open]')) setChat(true);
+});
+function setChat(open){
+  $('chat').hidden = !open; $('chatbtn').setAttribute('aria-expanded', String(open));
+  if (open) { $('msgs').scrollTop = $('msgs').scrollHeight; (me ? $('chatin') : $('lname')).focus(); }
+  updateUnread(); renderPeek();
+}
+const ME_KEY = 'snakeRankedPage.me';
+let me = null; try { me = JSON.parse(localStorage.getItem(ME_KEY) || 'null'); } catch (e) {}
+let msgs = [], lastMsg = 0, msgBusy = false, msgsLoaded = false;
+const MENTION = /@([A-Za-z0-9À-ÖØ-öø-ÿ_.-]{2,20})/g;
+const isPlayer = n => board.some(p => p.name.toLowerCase() === n.toLowerCase());
+function fmtBody(t){
+  return esc(t).replace(MENTION, (m, n) => isPlayer(n) ? `<span class="mention">@${n}</span>` : m);
+}
+const mentionsMe = t => !!me && [...String(t).matchAll(MENTION)].some(x => x[1].toLowerCase() === me.name.toLowerCase());
+function renderMsgs(){
+  const el = $('msgs'); const atBottom = el.scrollHeight - el.scrollTop - el.clientHeight < 40;
+  el.innerHTML = msgs.length ? msgs.map(m => `<li class="${mentionsMe(m.body) ? 'tome' : ''}">${avatarOf(m.name)}<div class="mb"><div class="mh"><b>${esc(m.name)}</b><span>${esc(ago(m.created_at))}</span>${isAdmin() ? `<button type="button" class="mdel" data-delm="${m.id}" title="Supprimer ce message">🗑</button>` : ''}</div>${fmtBody(m.body)}${m.image && SAFE_IMG.test(m.image) ? `<img class="mimg" src="${m.image}" alt="Image envoyée par ${esc(m.name)}" loading="lazy">` : ''}</div></li>`).join('')
+    : `<li class="empty">${msgsLoaded ? 'Aucun message pour l’instant.' : 'Chargement…'}</li>`;
+  if (atBottom || !msgsLoaded) el.scrollTop = el.scrollHeight;
+  updateUnread();
+  renderPeek();
+}
+async function loadMsgs(){
+  if (msgBusy) return; msgBusy = true;
+  try {
+    const got = list(await rpc('get_messages', {p_after_id: lastMsg, p_limit: 100}), m => ({id: +m.id, name: String(m.name ?? '?'), body: String(m.body ?? ''), created_at: m.created_at, image: typeof m.image === 'string' ? m.image : null}));
+    if (got.length) {
+      if (msgsLoaded) { const ping = got.find(m => mentionsMe(m.body) && (!me || m.name.toLowerCase() !== me.name.toLowerCase())); if (ping) toast(ping.name + ' t’a mentionné dans la discussion'); }
+      msgs = msgs.concat(got).slice(-200); lastMsg = got[got.length - 1].id;
+    }
+    msgsLoaded = true; renderMsgs();
+  } catch (e) { if (!msgsLoaded) $('msgs').innerHTML = '<li class="empty">Discussion indisponible.</li>'; }
+  finally { msgBusy = false; }
+}
+function renderChatUser(){
+  $('chatf').hidden = !me; $('loginf').hidden = !!me; $('chatwho').hidden = !me; $('avbtn').hidden = !me;
+  if (me) $('chatwho').innerHTML = `Connecté en tant que <b>${esc(me.name)}</b>${me.admin ? ' <b class="admtag">(admin)</b>' : ''} · <button type="button" id="pinbtn">changer mon code</button> · <button type="button" id="logout">changer de compte</button>`;
+  if (!me) $('pinf').hidden = true;
+  const pb = $('pinbtn'); if (pb) pb.onclick = () => { $('pinf').hidden = !$('pinf').hidden; if (!$('pinf').hidden) $('pold').focus(); };
+  const lo = $('logout'); if (lo) lo.onclick = () => { me = null; localStorage.removeItem(ME_KEY); renderChatUser(); renderMsgs(); };
+}
+$('pinf').addEventListener('submit', async e => {
+  e.preventDefault(); if (!me) return;
+  if ($('pnew').value.length < 4) return toast('Le nouveau code doit faire au moins 4 caractères');
+  try {
+    const r = await rpc('change_pin', {p_name: me.name, p_old: $('pold').value, p_new: $('pnew').value});
+    me = {name: r.name, token: r.token, admin: !!r.is_admin}; localStorage.setItem(ME_KEY, JSON.stringify(me));
+    $('pold').value = $('pnew').value = ''; $('pinf').hidden = true;
+    toast('Code changé. Reconnecte-toi avec le nouveau code dans le panneau vert sur snake.fr.');
+  } catch (err) { toast(err.message); }
+});
+$('loginf').addEventListener('submit', async e => {
+  e.preventDefault();
+  try {
+    const r = await rpc('login', {p_name: $('lname').value.trim(), p_pin: $('lpin').value});
+    me = {name: r.name, token: r.token, admin: !!r.is_admin}; localStorage.setItem(ME_KEY, JSON.stringify(me));
+    $('lpin').value = ''; renderChatUser(); renderMsgs(); toast(r.created ? 'Compte créé : bienvenue ' + r.name + ' !' : 'Connecté : ' + r.name);
+  } catch (err) { toast(err.message); }
+});
+$('chatf').addEventListener('submit', async e => {
+  e.preventDefault();
+  const t = $('chatin').value.trim(); if (!t || !me) return;
+  try { await rpc('post_message', {p_token: me.token, p_body: t}); $('chatin').value = ''; $('ment').hidden = true; await loadMsgs(); $('msgs').scrollTop = $('msgs').scrollHeight; }
+  catch (err) { toast(err.message); if (/Session/.test(err.message)) { me = null; localStorage.removeItem(ME_KEY); renderChatUser(); } }
+});
+// Autocomplétion des mentions : « @al » propose les joueurs qui commencent par « al ».
+$('chatin').addEventListener('input', () => {
+  const v = $('chatin').value, m = v.slice(0, $('chatin').selectionStart).match(/@([^\s@]{0,20})$/);
+  const box = $('ment');
+  const opts = m ? board.map(p => p.name).filter(n => !/\s/.test(n) && n.toLowerCase().startsWith(m[1].toLowerCase())).slice(0, 6) : [];
+  box.hidden = !opts.length;
+  box.innerHTML = opts.map(n => `<button type="button" data-n="${esc(n)}">@${esc(n)}</button>`).join('');
+  box.querySelectorAll('button').forEach(b => b.onclick = () => {
+    const pos = $('chatin').selectionStart, before = v.slice(0, pos).replace(/@[^\s@]*$/, '@' + b.dataset.n + ' ');
+    $('chatin').value = before + v.slice(pos); box.hidden = true; $('chatin').focus();
+  });
+});
+renderChatUser();
+
+// Réduit une image : côté le plus long <= max px, en WebP (ou JPEG), sous une taille donnée.
+function shrink(file, max, limit, square){
+  return new Promise((ok, ko) => {
+    if (!/^image\/(png|jpeg|webp|gif)$/.test(file.type)) return ko(new Error('Format non pris en charge (PNG, JPEG, WebP ou GIF)'));
+    const img = new Image(), url = URL.createObjectURL(file);
+    img.onerror = () => { URL.revokeObjectURL(url); ko(new Error('Image illisible')); };
+    img.onload = () => {
+      URL.revokeObjectURL(url);
+      let sx = 0, sy = 0, sw = img.width, sh = img.height;
+      if (square) { const m = Math.min(sw, sh); sx = (sw - m) / 2; sy = (sh - m) / 2; sw = sh = m; }
+      const k = Math.min(1, max / Math.max(sw, sh)), c = document.createElement('canvas');
+      c.width = Math.round(sw * k); c.height = Math.round(sh * k);
+      c.getContext('2d').drawImage(img, sx, sy, sw, sh, 0, 0, c.width, c.height);
+      for (const q of [0.8, 0.65, 0.5, 0.35]) {
+        let d = c.toDataURL('image/webp', q);
+        if (!d.startsWith('data:image/webp')) d = c.toDataURL('image/jpeg', q);
+        if (d.length <= limit) return ok(d);
+      }
+      ko(new Error('Image trop lourde, même compressée'));
+    };
+    img.src = url;
+  });
+}
+$('imgbtn').onclick = () => $('imgfile').click();
+$('imgfile').onchange = async () => {
+  const f = $('imgfile').files[0]; $('imgfile').value = ''; if (!f || !me) return;
+  try {
+    toast('Envoi de l’image…');
+    const data = await shrink(f, 1024, 480000, false);
+    await rpc('post_message', {p_token: me.token, p_body: $('chatin').value.trim(), p_image: data});
+    $('chatin').value = ''; await loadMsgs(); $('msgs').scrollTop = $('msgs').scrollHeight;
+  } catch (err) { toast(err.message); }
+};
+$('avbtn').onclick = () => $('avfile').click();
+$('avfile').onchange = async () => {
+  const f = $('avfile').files[0]; $('avfile').value = ''; if (!f || !me) return;
+  try {
+    const data = await shrink(f, 128, 58000, true);
+    await rpc('set_avatar', {p_token: me.token, p_image: data});
+    toast('Photo de profil mise à jour'); await refresh(); renderMsgs();
+  } catch (err) { toast(err.message); }
+};
+// Clic sur une image du chat : l'ouvrir en grand dans un nouvel onglet.
+$('msgs').addEventListener('click', e => { const i = e.target.closest('.mimg'); if (i) { const w = window.open(); if (w) { w.document.title = 'Image'; const im = w.document.createElement('img'); im.src = i.src; im.style.maxWidth = '100%'; w.document.body.appendChild(im); } } });
+
+/* ---------- administration (vérifiée côté serveur) ---------- */
+async function admin(fn, args, done){
+  try { await rpc(fn, Object.assign({p_token: me.token}, args)); toast(done); await refresh(); if (selected) loadHistory(); }
+  catch (err) { toast(err.message); }
+}
+$('msgs').addEventListener('click', async e => {
+  const b = e.target.closest('[data-delm]'); if (!b || !isAdmin()) return;
+  if (!confirm('Supprimer ce message pour tout le monde ?')) return;
+  try { await rpc('admin_delete_message', {p_token: me.token, p_id: +b.dataset.delm}); msgs = msgs.filter(m => m.id !== +b.dataset.delm); renderMsgs(); toast('Message supprimé'); }
+  catch (err) { toast(err.message); }
+});
+$('detail').addEventListener('click', e => {
+  if (!isAdmin()) return;
+  const ed = e.target.closest('[data-edit]'), del = e.target.closest('[data-delg]'), adj = e.target.closest('#admadj'), delp = e.target.closest('#admdelp');
+  if (delp) {
+    const name = selected;
+    const v = prompt('Supprimer définitivement « ' + name + ' » (compte, parties, messages) ?\nTape son pseudo pour confirmer :');
+    if (v === null) return;
+    if (v.trim().toLowerCase() !== String(name).toLowerCase()) return toast('Pseudo différent : suppression annulée');
+    rpc('admin_delete_player', {p_token: me.token, p_name: name})
+      .then(() => { toast(name + ' a été supprimé'); closePlayer(); refresh(); })
+      .catch(err => toast(err.message));
+    return;
+  }
+  if (ed) {
+    const v = prompt('Nouveau score (pommes) pour cette partie :', ed.dataset.s); if (v === null) return;
+    const n = parseInt(v, 10); if (!(n >= 0 && n <= 500)) return toast('Score invalide');
+    admin('admin_set_game_score', {p_game_id: +ed.dataset.edit, p_score: n}, 'Score modifié, elo recalculé');
+  } else if (del) {
+    if (confirm('Supprimer cette partie ? L’elo de tout le monde sera recalculé.')) admin('admin_delete_game', {p_game_id: +del.dataset.delg}, 'Partie supprimée');
+  } else if (adj) {
+    const v = prompt('Correction d’elo pour ' + selected + ' (ex. 50 ou -30) :'); if (v === null) return;
+    const n = parseInt(v, 10); if (!n) return toast('Correction invalide');
+    admin('admin_adjust_elo', {p_name: selected, p_delta: n}, 'Elo ajusté');
+  }
+});
+// Au chargement : session encore valide ? rôle admin ?
+if (me) rpc('whoami', {p_token: me.token}).then(r => { me.admin = !!r.is_admin; localStorage.setItem(ME_KEY, JSON.stringify(me)); renderChatUser(); renderMsgs(); if (selected) loadHistory(); })
+  .catch(err => { if (/Session/.test(err.message)) { me = null; localStorage.removeItem(ME_KEY); renderChatUser(); } });
+
+/* ---------- sections repliables ---------- */
+document.querySelectorAll('section.fold').forEach(sec => {
+  const h = sec.querySelector('h2'); const body = document.createElement('div'); body.className = 'fold-body';
+  while (h.nextSibling) body.appendChild(h.nextSibling);
+  const btn = document.createElement('button'); btn.type = 'button'; btn.className = 'btn ghost foldbtn';
+  const set = open => { sec.classList.toggle('open', open); btn.textContent = open ? 'Afficher moins' : 'Afficher plus'; btn.setAttribute('aria-expanded', String(open)); };
+  btn.onclick = () => { const o = !sec.classList.contains('open'); set(o); if (!o) sec.scrollIntoView({block: 'nearest'}); };
+  sec.append(body, btn); set(false);
+  // Contenu assez court (peu de joueurs…) : pas de bouton ni de fondu.
+  const fit = () => { if (sec.classList.contains('open')) return; sec.classList.toggle('short', body.scrollHeight <= body.clientHeight + 4); };
+  const foldRO = new ResizeObserver(fit); foldRO.observe(body); [...body.children].forEach(c => foldRO.observe(c)); fit();
+});
+// Le lien « Comment jouer ? » ouvre la section.
+document.querySelectorAll('a[href="#join"]').forEach(a => a.addEventListener('click', () => { const j = $('join'); if (!j.classList.contains('open')) j.querySelector('.foldbtn').click(); }));
+
+/* ---------- chat flottant ---------- */
+$('chatbtn').onclick = () => setChat($('chat').hidden);
+$('chatclose').onclick = () => { setChat(false); $('chatbtn').focus(); };
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('chat').hidden) { setChat(false); $('chatbtn').focus(); } });
+updateUnread();
+
+refresh().then(loadMsgs);
+setInterval(() => { if (!document.hidden) refresh(); }, 30000);
+setInterval(() => { if (!document.hidden) loadMsgs(); }, 8000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
+}
+</script>
+</body>
+</html>
